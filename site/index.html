@@ -795,7 +795,7 @@
         <label class="check acq__monthly-consent" data-monthly-consent hidden><input type="checkbox" id="acqMonthlyAgree"><span aria-hidden="true"></span><span class="check__text">I authorize a recurring card payment of <b id="acqMonthlyAmount">monthly amount</b> every <span data-cycle-label>month</span>. I can cancel or update my card using a secure Paystack link sent to my email. Monthly contributions are card-only.</span></label>
         <div class="acq__nav">
           <button type="button" class="btn btn--ghost btn--lg" data-back>Back</button>
-          <button type="submit" class="btn btn--primary btn--lg" id="acqPay" disabled>Pay <span id="acqPayAmt">₦100,000</span> securely</button>
+          <button type="submit" class="btn btn--primary btn--lg" id="acqPay" disabled><span class="acq__pay-main">Pay <span id="acqPayAmt">₦100,000</span></span><span class="acq__pay-secure">securely</span></button>
         </div>
         <p class="acq__verify mono" id="acqVerify" hidden><i class="spin"></i>Verifying payment…</p>
         <p class="acq__notice mono" data-notice role="status"></p>
