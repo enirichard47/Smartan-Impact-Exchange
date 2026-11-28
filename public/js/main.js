@@ -715,7 +715,10 @@
     const targetLine = $('[data-chart-target]', svg);
     const targetLabel = $('[data-chart-target-label]', svg);
     const empty = $('[data-chart-empty]', chart);
-    const width = 900, left = 72, right = 878, top = 24, bottom = 206;
+    const width = svg.clientWidth || 900;
+    const height = svg.clientHeight || 250;
+    const left = Math.min(72, width * .18), right = width - 16, top = 14, bottom = height - 22;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     const target = CFG.target;
     const current = Math.max(0, S.raised);
     const max = Math.max(target, current) * 1.08;
@@ -771,6 +774,8 @@
     chart.setAttribute('aria-label', `Cumulative verified contributions over the last ${daySpan} days, ending at ${naira(current)}, compared with the ${naira(target)} target.`);
   };
   renderCumulativeChart();
+  if ('ResizeObserver' in window) new ResizeObserver(() => renderCumulativeChart()).observe($('#campaignChart'));
+  else window.addEventListener('resize', renderCumulativeChart, { passive: true });
   SIX.once(barsEl, () => barsEl.classList.add('is-in'), { threshold: 0.3 });
   const bumpFlow = units => {
     if (!flow.length) return;
