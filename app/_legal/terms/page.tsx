@@ -18,7 +18,7 @@ const sections: Section[] = [
     title: 'About this campaign',
     body: (
       <>
-        <p>The Smartan Impact Exchange (&ldquo;SIX&rdquo;) is a fundraising campaign run by {LEGAL.entity} (&ldquo;Smartan House&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) to build the new Smartan House facility and the Acorn Incubator Hub. The campaign target is {target}, campaign ID {CAMPAIGN.id}.</p>
+        <p>The Smartan Impact Exchange (&ldquo;SIX&rdquo;) is a fundraising campaign run by {LEGAL.entity} (&ldquo;Smartan House&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) to build the new Smartan House facility, including the Acorn Incubator Hub, and three fab laboratories in Lagos, Abia State and Abuja. The campaign target is {target}, campaign ID {CAMPAIGN.id}.</p>
         <p>These terms apply to every contribution made through this website. By making a contribution you agree to them.</p>
       </>
     ),
@@ -60,12 +60,12 @@ const sections: Section[] = [
     title: 'How contributions are used',
     body: (
       <>
-        <p>Contributions are used to build, equip and open the new Smartan House facility and the Acorn Incubator Hub, as described on this site.</p>
+        <p>Contributions are used to build and equip the new Smartan House facility, including the Acorn Incubator Hub, and fab laboratories in Lagos, Abia State and Abuja, as described on this site.</p>
         <ul>
           <li>The detailed project budget is managed internally by Smartan House, and amounts may move between parts of the project as the build progresses.</li>
           <li>Verified spending is published in the Transparency ledger, together with its reference and, where available, the source document.</li>
-          <li>Contributions stay open after the target is reached. Anything raised above the target is used to equip and run the facility and the Acorn Incubator Hub, and for Smartan House programmes.</li>
-          <li>If the target is not reached, or the plan has to change, contributions will be applied to the parts of the facility, or the Smartan House programmes, closest to the purpose you gave for. Contributions are not returned because the target is not met.</li>
+          <li>Contributions stay open after the target is reached. Anything raised above the target can be used to equip and run the facility and the Acorn Incubator Hub, support the three fab laboratories, and fund Smartan House programmes.</li>
+          <li>If the target is not reached, or the plan has to change, contributions will be applied to the facility, fab laboratories or Smartan House programmes closest to the campaign's purpose. Contributions are not returned solely because the target is not met.</li>
         </ul>
       </>
     ),

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { adminConfigured, isAdmin } from '@/lib/admin';
-import { hasDatabase, hasPayments } from '@/lib/env';
+import { hasDatabase, hasPayments, testPaymentsNeedIsolatedDatabase } from '@/lib/env';
 import { login } from './actions';
 import { SubmitButton } from './submit-button';
 import { Shell, VIEWS, type View } from './ui';
-import { Budget, Contributions, Index, Ledger, Milestones, Overview, Totals, Updates } from './views';
+import { Budget, Contributions, Index, Ledger, Milestones, MonthlyCommitments, Overview, Totals, Updates } from './views';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Admin | Smartan Impact Exchange', robots: { index: false, follow: false } };
@@ -14,6 +14,7 @@ type Search = Promise<{ view?: string; error?: string; saved?: string; clear?: s
 const TITLES: Record<View, [string, string]> = {
   overview: ['Overview', 'The campaign at a glance.'],
   contributions: ['Contributions', 'Every payment, confirmed by Paystack.'],
+  monthly: ['Monthly donors', 'Manage donor access to their Paystack subscription controls.'],
   ledger: ['Transparency ledger', 'Verified allocations and spending, published in "Follow every naira".'],
   updates: ['Campaign updates', 'News for Builders, shown on the public page.'],
   milestones: ['Milestones', 'The physical build, step by step.'],
@@ -71,10 +72,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   return (
     <Shell
       view={view} title={title} sub={sub} actions={actions} saved={q.saved}
-      warn={!hasPayments() ? <>Payments are off. Add <code>PAYSTACK_SECRET_KEY</code> to start accepting contributions.</> : null}
+      warn={!hasPayments() ? (testPaymentsNeedIsolatedDatabase()
+        ? <>Test payments are paused. Connect an isolated Supabase test project, then set <code>PAYSTACK_TEST_DATABASE_ISOLATED=true</code>.</>
+        : <>Payments are off. Add <code>PAYSTACK_SECRET_KEY</code> to start accepting contributions.</>) : null}
     >
       {view === 'overview' && <Overview />}
       {view === 'contributions' && <Contributions status={status} q={q.q || ''} page={page} receipt={q.receipt} />}
+      {view === 'monthly' && <MonthlyCommitments />}
       {view === 'ledger' && <Ledger />}
       {view === 'updates' && <Updates />}
       {view === 'milestones' && <Milestones />}

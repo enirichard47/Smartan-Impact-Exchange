@@ -27,6 +27,9 @@ export const env = {
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   paystackSecret: process.env.PAYSTACK_SECRET_KEY || '',
+  // Test charges must use an explicitly isolated Supabase project. This avoids
+  // test contributions being written into the live campaign ledger by mistake.
+  paystackTestDatabaseIsolated: process.env.PAYSTACK_TEST_DATABASE_ISOLATED === 'true',
   // receipt emails go through Brevo (transactional email)
   brevoKey: process.env.BREVO_API_KEY || '',
   receiptFrom: process.env.RECEIPT_FROM || '',   // 'Smartan House <builders@smartanhouse.org>', a sender verified in Brevo
@@ -38,5 +41,7 @@ export const env = {
 };
 
 export const hasDatabase = () => Boolean(env.supabaseUrl && env.supabaseServiceKey);
-export const hasPayments = () => Boolean(env.paystackSecret) && hasDatabase();
+export const testPaymentsNeedIsolatedDatabase = () => env.paystackSecret.startsWith('sk_test_') && !env.paystackTestDatabaseIsolated;
+export const hasPayments = () => Boolean(env.paystackSecret) && hasDatabase()
+  && !testPaymentsNeedIsolatedDatabase();
 export const hasEmail = () => Boolean(env.brevoKey && env.receiptFrom);

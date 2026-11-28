@@ -25,6 +25,7 @@ export async function confirmTransaction(tx: PaystackTransaction): Promise<Confi
   if (tx.status !== 'success') {
     if (['failed', 'abandoned', 'reversed'].includes(tx.status)) {
       await db().from('contributions').update({ status: 'failed' }).eq('reference', tx.reference).eq('status', 'pending');
+      await db().from('monthly_commitments').update({ status: 'failed' }).eq('initial_reference', tx.reference).eq('status', 'pending');
     }
     return null;
   }

@@ -3,6 +3,7 @@ import { checkEmailService } from './email';
 import { env, hasDatabase, hasEmail } from './env';
 import { sendUnsentReceipts, unsentCount } from './receipts';
 import { reconcilePending } from './reconcile';
+import { reconcileMonthlyCommitments, type MonthlyReconciliation } from './subscriptions';
 import { report } from './report';
 
 export type DailyRun = {
@@ -12,16 +13,18 @@ export type DailyRun = {
   database: boolean;      // Supabase answered (this also keeps a free project awake)
   email: string;          // what Brevo said
   payments?: number;      // pending payments found paid at Paystack and confirmed
+  monthly?: MonthlyReconciliation;
   sent: number;           // receipts sent by this run
   waiting: number;        // receipts still waiting afterwards
 };
 
-// The once-a-day job (Vercel Cron, see vercel.json), also runnable from the admin.
+// The scheduled job (Vercel Cron, see vercel.json), also runnable from the admin.
 //   1. a database query  - counts as activity, so a free Supabase project never pauses
 //   2. a Brevo check-in  - sends nothing; keeps the API key in use (Brevo retires keys
 //                          after 90 days unused) and confirms it still works
-//   3. pending payments  - asks Paystack about checkouts still pending (no webhook here)
-//   4. owed receipts     - sends receipts held back by the daily email limit or an error
+//   3. pending payments  - asks Paystack about checkouts still pending
+//   4. monthly renewals  - polls only this campaign's Paystack plans, since its webhook is shared
+//   5. owed receipts     - sends receipts held back by the daily email limit or an error
 // The result is saved, so the admin can see when it last ran and whether it worked.
 export async function runDaily(trigger: DailyRun['trigger']): Promise<DailyRun> {
   const run: DailyRun = { at: new Date().toISOString(), ok: true, trigger, database: false, email: 'Email is not set up yet.', sent: 0, waiting: 0 };
@@ -43,6 +46,14 @@ export async function runDaily(trigger: DailyRun['trigger']): Promise<DailyRun> 
   } catch (e) {
     run.ok = false;
     await report('payments', 'The daily check could not check pending payments with Paystack.', e);
+  }
+
+  try {
+    run.monthly = await reconcileMonthlyCommitments();
+    if (run.monthly.errors) run.ok = false;
+  } catch (e) {
+    run.ok = false;
+    await report('payments', 'The scheduled check could not reconcile monthly contributions with Paystack.', e);
   }
 
   if (hasEmail()) {

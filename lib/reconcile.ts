@@ -29,8 +29,10 @@ export async function reconcilePending(max = 20): Promise<Reconciled> {
     .limit(max);
   if (error) throw new Error(error.message);
 
-  const markFailed = (reference: string) =>
-    db().from('contributions').update({ status: 'failed' }).eq('reference', reference).eq('status', 'pending');
+  const markFailed = async (reference: string) => {
+    await db().from('contributions').update({ status: 'failed' }).eq('reference', reference).eq('status', 'pending');
+    await db().from('monthly_commitments').update({ status: 'failed' }).eq('initial_reference', reference).eq('status', 'pending');
+  };
 
   for (const row of data || []) {
     out.checked++;

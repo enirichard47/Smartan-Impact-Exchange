@@ -20,26 +20,79 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data;
 }
 
+async function callPage<T>(path: string): Promise<{ data: T; meta: { pageCount: number } }> {
+  const res = await fetch(`${API}${path}`, {
+    headers: { Authorization: `Bearer ${env.paystackSecret}`, 'Content-Type': 'application/json' },
+    cache: 'no-store',
+  });
+  const body = await res.json().catch(() => null) as (PaystackResponse<T> & { meta?: { pageCount?: number } }) | null;
+  if (!res.ok || !body?.status) throw new Error(body?.message || `Paystack request failed (${res.status})`);
+  return { data: body.data, meta: { pageCount: body.meta?.pageCount || 1 } };
+}
+
 export function initializeTransaction(input: {
   email: string;
   amountKobo: number;
   reference: string;
   callbackUrl: string;
   metadata: Record<string, unknown>;
+  planCode?: string;
 }) {
   return call<{ authorization_url: string; access_code: string; reference: string }>('/transaction/initialize', {
     method: 'POST',
     body: JSON.stringify({
       email: input.email,
-      amount: input.amountKobo,
+      ...(input.planCode ? {} : { amount: input.amountKobo }),
       currency: 'NGN',
       reference: input.reference,
       callback_url: input.callbackUrl,
       metadata: input.metadata,
-      channels: ['card', 'bank', 'ussd', 'bank_transfer'],
+      ...(input.planCode ? { plan: input.planCode } : {}),
+      channels: input.planCode ? ['card'] : ['card', 'bank', 'ussd', 'bank_transfer'],
     }),
   });
 }
+
+export type PaystackPlan = { id: number; plan_code: string; amount: number; interval: string; name?: string };
+export type PaystackSubscription = {
+  id: number; subscription_code: string; status: string; amount: number; next_payment_date: string | null;
+  customer: { id: number; email: string; customer_code?: string };
+  plan: { id: number; plan_code: string; amount: number };
+};
+
+export type PaystackInvoiceTransaction = PaystackTransaction & {
+  domain?: string;
+  customer?: { id?: number; email?: string };
+  plan?: { id?: number; plan_code?: string };
+};
+
+export type PaystackSubscriptionDetails = PaystackSubscription & {
+  invoices?: PaystackInvoiceTransaction[];
+  most_recent_invoice?: {
+    status?: string; paid?: boolean; amount?: number; paid_at?: string | null;
+    transaction?: number | PaystackInvoiceTransaction;
+  } | null;
+};
+
+export async function createMonthlyPlan(units: number, amountKobo: number, interval: 'hourly' | 'monthly') {
+  return call<PaystackPlan>('/plan', { method: 'POST', body: JSON.stringify({
+    name: `Smartan House campaign — ${units} bricks ${interval}`, amount: amountKobo, interval, currency: 'NGN',
+  }) });
+}
+
+export async function listPlanSubscriptions(planId: number, page = 1) {
+  const q = new URLSearchParams({ plan: String(planId), perPage: '100', page: String(page) });
+  return callPage<PaystackSubscription[]>(`/subscription?${q}`);
+}
+
+export async function fetchSubscription(code: string) {
+  return call<PaystackSubscriptionDetails>(`/subscription/${encodeURIComponent(code)}`);
+}
+
+export async function emailSubscriptionManagementLink(code: string) {
+  return call<unknown>(`/subscription/${encodeURIComponent(code)}/manage/email`, { method: 'POST', body: '{}' });
+}
+
 
 export type PaystackTransaction = {
   id: number;

@@ -4,6 +4,7 @@ import { env, hasPayments } from '@/lib/env';
 import { firstName, receiptNo } from '@/lib/format';
 import { verifyTransaction } from '@/lib/paystack';
 import { report } from '@/lib/report';
+import { sendMonthlyManagementLinkForReference } from '@/lib/subscriptions';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
     const tx = await verifyTransaction(reference);
     const done = await confirmTransaction(tx);
     if (done) {
+      await sendMonthlyManagementLinkForReference(reference);
       const q = new URLSearchParams({
         receipt: '1',
         builder: String(done.builderNumber),

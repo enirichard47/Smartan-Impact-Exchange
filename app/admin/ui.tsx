@@ -6,6 +6,7 @@ import { SubmitButton } from './submit-button';
 export const VIEWS = [
   { key: 'overview', label: 'Overview', icon: 'M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z' },
   { key: 'contributions', label: 'Contributions', icon: 'M4 6h16M4 12h16M4 18h10' },
+  { key: 'monthly', label: 'Monthly donors', icon: 'M3 12a9 9 0 101.8-5.4M3 4v4h4M12 7v5l3 2' },
   { key: 'ledger', label: 'Ledger', icon: 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4' },
   { key: 'updates', label: 'Updates', icon: 'M4 10v4l12 5V5L4 10zM16 9a3 3 0 010 6' },
   { key: 'milestones', label: 'Milestones', icon: 'M5 21V4M5 4h11l-2 4 2 4H5' },

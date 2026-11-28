@@ -10,6 +10,7 @@ import { report } from '@/lib/report';
 import { runDaily } from '@/lib/automation';
 import { sendUnsentReceipts } from '@/lib/receipts';
 import { reconcilePending } from '@/lib/reconcile';
+import { emailSubscriptionManagementLink } from '@/lib/paystack';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const dateOrNull = (f: FormData, k: string) => str(f, k) || null;
@@ -40,6 +41,26 @@ export async function login(form: FormData) {
 export async function logout() {
   await endSession();
   redirect('/admin');
+}
+
+export async function resendSubscriptionManagementEmail(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = str(form, 'commitment_id');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply(false, 'Invalid monthly commitment.');
+  const { data, error } = await db().from('monthly_commitments')
+    .select('id, subscription_code, status, email, manage_email_sent_at').eq('id', id).maybeSingle();
+  if (error) return reply(false, `Could not load this commitment: ${error.message}`);
+  if (!data?.subscription_code) return reply(false, 'This donor has no active Paystack subscription yet, so there is no management link to send.');
+  try {
+    await emailSubscriptionManagementLink(data.subscription_code);
+    const sentAt = new Date().toISOString();
+    const { error: updateError } = await db().from('monthly_commitments').update({ manage_email_sent_at: sentAt }).eq('id', id);
+    if (updateError) return reply(true, `Paystack sent the management email to ${data.email}, but the admin timestamp could not be saved: ${updateError.message}`);
+    revalidatePath('/admin');
+    return reply(true, `Paystack sent a fresh management email to ${data.email}.`);
+  } catch (e) {
+    return reply(false, `Paystack could not send the management email: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 /* ---------- ledger ---------- */
@@ -192,6 +213,6 @@ export async function runDailyNow(_: FormState): Promise<FormState> {
   const run = await runDaily('admin');
   revalidatePath('/admin');
   return reply(run.ok, run.ok
-    ? `Done. Database OK. ${run.email} Sent ${run.sent} waiting receipt${run.sent === 1 ? '' : 's'}; ${run.waiting} still waiting.`
+    ? `Done. Database OK. ${run.email} Confirmed ${run.monthly?.renewals || 0} monthly renewal${run.monthly?.renewals === 1 ? '' : 's'}; sent ${run.sent} waiting receipt${run.sent === 1 ? '' : 's'}; ${run.waiting} still waiting.`
     : `The check found a problem: ${!run.database ? 'the database did not answer.' : run.email} See System alerts on the Overview for details.`);
 }

@@ -1219,13 +1219,19 @@
      No account, ever.
      ====================================================================== */
   const dlg = $('#acquire');
-  const order = { units: 10, name: '', email: '', phone: '', city: '', display: 'name' };
+  const order = { units: 10, name: '', email: '', phone: '', city: '', display: 'name', frequency: 'once' };
   let step = 1;
   let receipt = null;
 
   const stepEls = $$('.acq__step', dlg);
   const stepDots = $$('#acqSteps li');
   const noticeOf = n => $('[data-notice]', stepEls[n - 1]);
+  const paymentButton = $('#acqPay');
+  const contributionConsent = $('#acqAgree');
+  const monthlyConsentInput = $('#acqMonthlyAgree');
+  const updatePaymentButton = () => {
+    paymentButton.disabled = !contributionConsent.checked || (order.frequency === 'monthly' && !monthlyConsentInput.checked);
+  };
   const goto = n => {
     step = n;
     stepEls.forEach(el => { el.hidden = Number(el.dataset.step) !== n; });
@@ -1239,6 +1245,27 @@
   // step 1
   const unitsIn = $('#acqUnits');
   const chips = $$('#acqChips button');
+  const monthlyConsent = $('[data-monthly-consent]', dlg);
+  const setFrequency = value => {
+    order.frequency = value;
+    const monthly = value === 'monthly';
+    const cycle = CFG.recurringInterval === 'hourly' ? 'hour' : 'month';
+    monthlyConsent.hidden = !monthly;
+    monthlyConsentInput.required = monthly;
+    if (!monthly) monthlyConsentInput.checked = false;
+    $('[data-frequency-label]', dlg).textContent = CFG.paymentTestMode ? 'Recurring test' : 'Monthly';
+    $('[data-frequency-note]', dlg).textContent = CFG.paymentTestMode
+      ? 'Test mode only · charged hourly.'
+      : 'Card repeats monthly. Cancel using your emailed Paystack link.';
+    $('[data-cycle-label]', dlg).textContent = cycle;
+    $('#acqTotalLabel').textContent = monthly ? `PER ${cycle.toUpperCase()}` : 'TOTAL';
+    $('#acqMonthlyAmount').textContent = naira(order.units * CFG.unitPrice);
+    $('#acqPayAmt').textContent = `${naira(order.units * CFG.unitPrice)}${monthly ? ` / ${cycle}` : ''}`;
+    updatePaymentButton();
+  };
+  $$('input[name="frequency"]', dlg).forEach(input => input.addEventListener('change', () => setFrequency(input.value)));
+  contributionConsent.addEventListener('change', updatePaymentButton);
+  monthlyConsentInput.addEventListener('change', updatePaymentButton);
   const setUnits = u => {
     u = Math.max(0, Math.floor(Number(u) || 0));
     order.units = u;
@@ -1249,6 +1276,8 @@
     $('#acqShare').textContent = share(u);
     $('#acqId').textContent = bid(nextId());
     $('#acqPayAmt').textContent = naira(u * CFG.unitPrice);
+    $('#acqMonthlyAmount').textContent = naira(u * CFG.unitPrice);
+    if (order.frequency === 'monthly') $('#acqPayAmt').textContent = `${naira(u * CFG.unitPrice)} / ${CFG.recurringInterval === 'hourly' ? 'hour' : 'month'}`;
     const shown = Math.min(u, 40);
     $('#acqBricks').innerHTML = u
       ? `<div class="acq__bricks-row">${Array.from({ length: shown }, (_, i) => `<i style="--d:${i * 18}ms"></i>`).join('')}${u > shown ? `<span class="mono">+${nf.format(u - shown)}</span>` : ''}</div><span class="mono">YOU'LL LAY ${nf.format(u)} BRICK${u === 1 ? '' : 'S'}</span>`
@@ -1279,7 +1308,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(order.email)) { noticeOf(2).textContent = 'Add a valid email so we can send your receipt.'; $('#acqEmail').focus(); return; }
     $('#acqReview').innerHTML = [
       ['BRICKS', nf.format(order.units)],
-      ['CONTRIBUTION', naira(order.units * CFG.unitPrice)],
+      [order.frequency === 'monthly' ? (CFG.paymentTestMode ? 'RECURRING TEST CHARGE' : 'MONTHLY CONTRIBUTION') : 'CONTRIBUTION', naira(order.units * CFG.unitPrice) + (order.frequency === 'monthly' ? ` / ${CFG.recurringInterval === 'hourly' ? 'hour' : 'month'}` : '')],
       ['RECEIPT TO', esc(order.email)],
       ['BUILDER WALL', order.display === 'anonymous' ? 'Anonymous' : esc(displayName(order.name))],
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -1292,10 +1321,11 @@
   $('#acqStep3').addEventListener('submit', e => {
     e.preventDefault();
     if (!$('#acqAgree').checked) { noticeOf(3).textContent = 'Please confirm you understand Impact Units are a contribution, not an investment.'; return; }
-    const payload = { campaign: CFG.campaignId, units: order.units, amount: order.units * CFG.unitPrice, name: order.name, email: order.email, phone: order.phone, city: order.city, display: order.display };
+    if (order.frequency === 'monthly' && !$('#acqMonthlyAgree').checked) { noticeOf(3).textContent = 'Please authorize the monthly card payment to continue.'; return; }
+    const payload = { campaign: CFG.campaignId, units: order.units, amount: order.units * CFG.unitPrice, name: order.name, email: order.email, phone: order.phone, city: order.city, display: order.display, frequency: order.frequency, monthlyConsent: order.frequency === 'monthly' && $('#acqMonthlyAgree').checked };
     document.dispatchEvent(new CustomEvent('six:order', { detail: payload }));
     const verify = $('#acqVerify');
-    const pay = $('#acqPay');
+    const pay = paymentButton;
     if (CFG.checkoutApi) {
       // Real payment: the server creates the Paystack transaction and returns its checkout page.
       verify.hidden = false;
@@ -1461,7 +1491,11 @@
   const openAcquire = units => {
     unitsIn.value = units;
     setUnits(units);
+    $('input[name="frequency"][value="once"]', dlg).checked = true;
+    $('#acqMonthlyAgree').checked = false;
+    setFrequency('once');
     $('#acqAgree').checked = false;
+    updatePaymentButton();
     openDialog();
     goto(1);
   };

@@ -325,6 +325,42 @@ create table if not exists settings (
   value  jsonb
 );
 
+-- Campaign-owned Paystack plans and accountless monthly commitments. We only
+-- retain Paystack identifiers and donor details needed for receipts; card data
+-- stays with Paystack.
+create table if not exists monthly_plans (
+  units          integer not null check (units >= 1),
+  paystack_domain text not null check (paystack_domain in ('test', 'live')),
+  interval       text not null check (interval in ('hourly', 'monthly')),
+  amount_kobo    bigint not null check (amount_kobo > 0),
+  plan_code      text not null unique,
+  paystack_id    bigint not null unique,
+  created_at     timestamptz not null default now(),
+  primary key (units, paystack_domain)
+);
+
+create table if not exists monthly_commitments (
+  id                    uuid primary key default gen_random_uuid(),
+  initial_reference     text not null unique references contributions(reference),
+  plan_code             text not null references monthly_plans(plan_code),
+  units                 integer not null check (units >= 1),
+  amount_kobo           bigint not null check (amount_kobo > 0),
+  email                 text not null,
+  name                  text not null,
+  phone                 text,
+  city                  text,
+  display               text not null default 'name' check (display in ('name', 'anonymous')),
+  consented_at          timestamptz not null default now(),
+  subscription_code    text unique,
+  paystack_customer_id bigint,
+  status                text not null default 'pending',
+  next_payment_at       timestamptz,
+  manage_email_sent_at  timestamptz,
+  created_at            timestamptz not null default now()
+);
+create unique index if not exists monthly_commitments_plan_email_unique on monthly_commitments (plan_code, email);
+create index if not exists monthly_commitments_plan_email_idx on monthly_commitments (plan_code, email);
+
 -- Problems the server ran into (a failed receipt email, Paystack or the database
 -- not responding), shown to admins as "System alerts" on the admin Overview.
 create table if not exists system_log (
@@ -371,6 +407,8 @@ alter table milestones        enable row level security;
 alter table budget_lines      enable row level security;
 alter table impact_index      enable row level security;
 alter table settings          enable row level security;
+alter table monthly_plans     enable row level security;
+alter table monthly_commitments enable row level security;
 alter table system_log        enable row level security;
 alter table rate_limits       enable row level security;
 

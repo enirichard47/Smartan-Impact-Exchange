@@ -5,6 +5,7 @@ import { builderId, naira, num, receiptNo, watDate, watTime } from '@/lib/format
 import {
   addLedger, addUpdate, deleteLedger, deleteUpdate,
   checkPaymentsNow, clearAll, runDailyNow, saveBudgetLine, saveIndex, saveMilestone, saveOpening, saveTotals, sendReceiptsNow,
+  resendSubscriptionManagementEmail,
 } from './actions';
 import { lastDailyRun, scheduleHealth, type ScheduleHealth } from '@/lib/automation';
 import { ConfirmButton } from './confirm-button';
@@ -52,19 +53,19 @@ async function systemAlerts(): Promise<Alert[]> {
 
 const unsentReceipts = () => count(q => q.eq('status', 'success').is('receipt_sent_at', null));
 
-// Shown when the automatic daily check can't run, so a broken schedule never goes unnoticed.
+// Shown when the automatic scheduled checks can't run, so a broken schedule never goes unnoticed.
 function ScheduleWarning({ s }: { s: ScheduleHealth }) {
   if (!s.deployed) return null;   // the schedule only exists on the deployed (Vercel) site
   if (!s.secretSet) return (
     <div className="ad-banner ad-banner--warn" role="alert">
-      <b>The automatic daily check can't run.</b> <code>CRON_SECRET</code> isn't set on Vercel, so every scheduled call is refused.
+      <b>The automatic scheduled checks can't run.</b> <code>CRON_SECRET</code> isn't set on Vercel, so every scheduled call is refused.
       Add it under Vercel, Settings, Environment Variables (any long random value), then redeploy.
     </div>
   );
   if (s.overdue) return (
     <div className="ad-banner ad-banner--warn" role="alert">
-      <b>The automatic daily check hasn't run {s.last ? `since ${when(s.last.at)}` : 'yet'}.</b> It should run every morning at about 7:00 WAT.
-      Check Vercel, Settings, Cron Jobs (it should list /api/cron/daily) and that <code>CRON_SECRET</code> is set. Until then, use <a className="ad-link" href="/admin?view=totals#automation">Run the daily check now</a>.
+      <b>The automatic checks haven't run {s.last ? `since ${when(s.last.at)}` : 'yet'}.</b> They should run at about 7:00 and 19:00 WAT.
+      Check Vercel, Settings, Cron Jobs (it should list /api/cron/daily and /api/cron/evening) and that <code>CRON_SECRET</code> is set. Until then, use <a className="ad-link" href="/admin?view=totals#automation">Run the daily check now</a>.
     </div>
   );
   return null;
@@ -270,6 +271,30 @@ export async function Contributions({ status, q, page, receipt }: { status: stri
   );
 }
 
+/* ======================== MONTHLY DONORS ======================== */
+export async function MonthlyCommitments() {
+  const { data, error } = await db().from('monthly_commitments')
+    .select('id, name, email, units, amount_kobo, status, next_payment_at, manage_email_sent_at, subscription_code, created_at')
+    .order('created_at', { ascending: false }).limit(200);
+  if (error) return <Card title="Monthly donors"><Empty title="Could not load monthly donors.">{error.message}</Empty></Card>;
+  return <Card title="Monthly commitments" meta={<span>{num(data?.length || 0)} most recent</span>} flush>
+    <p className="ad-help" style={{ padding: '0 20px' }}>If a donor loses their subscription email, send a fresh Paystack management link from here. Donors can use it to manage or cancel their subscription. Paystack applies its own resend limits.</p>
+    {data?.length ? <div className="ad-scroll"><table className="ad-table ad-table--cards ad-table--rows">
+      <thead><tr><th>Donor</th><th>Status</th><th className="r">Commitment</th><th>Next renewal</th><th>Management email</th><th>Action</th></tr></thead>
+      <tbody>{data.map((c: any) => <tr key={c.id}>
+        <td data-label="Donor"><b>{c.name}</b><br/><span className="dim">{c.email}</span></td>
+        <td data-label="Status"><Pill tone={c.status === 'active' ? 'success' : c.status === 'pending' ? 'pending' : 'neutral'}>{c.status}</Pill></td>
+        <td data-label="Commitment" className="r">{num(c.units)} bricks<br/><span className="dim">{naira(c.amount_kobo)}</span></td>
+        <td data-label="Next renewal">{when(c.next_payment_at)}</td>
+        <td data-label="Management email">{when(c.manage_email_sent_at)}</td>
+        <td data-label="Action">{c.subscription_code ? <ActionForm action={resendSubscriptionManagementEmail} className="ad-form">
+          <input type="hidden" name="commitment_id" value={c.id}/><SubmitButton className="ad-btn ad-btn--ghost" pending="Sending…">Resend link</SubmitButton>
+        </ActionForm> : <span className="dim">Not available</span>}</td>
+      </tr>)}</tbody>
+    </table></div> : <Empty title="No monthly commitments yet.">Once a donor starts a recurring contribution, they will appear here.</Empty>}
+  </Card>;
+}
+
 /* ============================== LEDGER ============================= */
 export async function Ledger() {
   const [ledger, budget] = await Promise.all([
@@ -453,14 +478,14 @@ export async function Totals() {
       </Card>
 
       <div id="automation">
-        <Card title="Emails and the daily check" meta={<span>Runs automatically every day at about 7:00 WAT</span>}>
+        <Card title="Emails and scheduled checks" meta={<span>Runs at about 7:00 and 19:00 WAT</span>}>
           <div className="ad-kpis ad-kpis--inline">
             <Kpi label="Receipts waiting" value={num(waiting)} sub={!hasEmail() ? 'Email is not set up yet' : waiting ? 'Sent by the next run, or with the button below' : 'Every receipt has been sent'} />
             <Kpi label="Last automatic check" value={sched.last ? when(sched.last.at) : sched.deployed ? 'Never' : 'On the live site only'} sub={sched.last ? (sched.last.ok ? 'OK' : 'Found a problem: see System alerts') : sched.deployed ? 'The schedule has not run yet' : 'The schedule runs on Vercel, not on this computer'} />
             <Kpi label="Last run by hand" value={lastRun && lastRun.trigger === 'admin' ? when(lastRun.at) : '-'} sub={lastRun && lastRun.trigger === 'admin' ? (lastRun.ok ? 'OK' : 'Found a problem: see System alerts') : 'Use the buttons below'} />
           </div>
           <ScheduleWarning s={sched} />
-          <p className="ad-help">Every day this check keeps the database active (so a free Supabase project never pauses), confirms with Paystack any payment still pending (donors who closed the tab before returning; the site also checks every few minutes while it has visitors), confirms the Brevo key still works (keys expire after 90 days unused), and sends any receipts held back by Brevo's daily limit of 300. Problems appear in System alerts on the Overview.</p>
+          <p className="ad-help">These checks keep the database active, reconcile pending checkouts and this campaign's monthly Paystack renewals, send management links to monthly donors, confirm the Brevo key still works, and retry receipts that could not be sent earlier. Problems appear in System alerts on the Overview.</p>
           <div className="ad-actions">
             <ActionForm action={sendReceiptsNow} className="ad-form ad-form--row">
               <SubmitButton pending="Sending…">Send waiting receipts now</SubmitButton>
@@ -469,7 +494,7 @@ export async function Totals() {
               <SubmitButton pending="Checking with Paystack…" className="ad-btn ad-btn--ghost">Check pending payments now</SubmitButton>
             </ActionForm>
             <ActionForm action={runDailyNow} className="ad-form ad-form--row">
-              <SubmitButton pending="Checking…" className="ad-btn ad-btn--ghost">Run the daily check now</SubmitButton>
+              <SubmitButton pending="Checking…" className="ad-btn ad-btn--ghost">Run all scheduled checks now</SubmitButton>
             </ActionForm>
           </div>
         </Card>

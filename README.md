@@ -28,11 +28,12 @@ Anyone can contribute in about a minute, without creating an account. They pay w
 ### A contribution, step by step
 
 1. **Choose bricks.** The Builder picks how many bricks to lay, then enters their name and email (phone and city are optional). They also choose whether to appear by first name or anonymously.
-2. **Checkout starts on the server.** `POST /api/checkout` calculates the amount itself (the browser's figure is never trusted), records a *pending* contribution and opens a Paystack transaction.
-3. **The Builder pays on Paystack.** Card and bank details go to Paystack only; this site never sees them.
-4. **The payment is confirmed twice over.**
+2. **Checkout starts on the server.** `POST /api/checkout` calculates the amount itself (the browser's figure is never trusted), records a *pending* contribution and opens Paystack checkout. Donors can choose a one-time gift or explicitly authorize a monthly card contribution.
+3. **The Builder pays on Paystack.** Card and bank details go to Paystack only; this site never sees them. Paystack hosts the subscription management link used to update a card or cancel a monthly commitment.
+4. **The payment is confirmed and reconciled.**
    - Paystack sends the Builder back to `/builder/confirm`, and the server verifies the payment directly with Paystack.
-   - Paystack also calls `POST /api/paystack/webhook`. This covers the case where the Builder closes the tab before returning.
+   - Paystack also calls `POST /api/paystack/webhook` for the initial checkout. This covers the case where the Builder closes the tab before returning.
+   - Monthly renewals are checked against the campaign's own Paystack plans at about 7 a.m. and 7 p.m. WAT. The shared webhook is not reconfigured. A renewal may take until the next check to appear in campaign totals; receipts are sent after the renewal is confirmed.
 
    Whichever arrives first records the payment; the second does nothing. The database also rejects any payment whose amount doesn't match what was charged.
 5. **The Builder is welcomed.**
@@ -89,7 +90,11 @@ npm run dev                    # http://localhost:3000
 
 The script is safe to run again at any time. It only adds what is missing and never deletes data. **Run it again after pulling updates that change it** (for example, the receipt numbers and the admin's "clear all" button both needed new database pieces).
 
+The monthly-payment update adds `monthly_plans` and `monthly_commitments`; run the latest `schema.sql` before testing monthly checkout.
+
 ### 2. Set up payments (Paystack)
+
+The live key always creates monthly plans. With a test key, the recurring checkout is explicitly labelled as a test and uses an hourly plan so you can exercise renewal reconciliation sooner. Paystack's shortest supported recurring interval is hourly, not two minutes. Test mode requires an isolated Supabase project and `PAYSTACK_TEST_DATABASE_ISOLATED=true`; otherwise test checkout and reconciliation stay disabled to protect the campaign ledger.
 
 1. In the [Paystack dashboard](https://dashboard.paystack.com), open **Settings → API Keys & Webhooks**.
 2. Copy the **Secret Key** into `PAYSTACK_SECRET_KEY`. Use the `sk_test_…` key until launch.
@@ -136,9 +141,10 @@ Copy [`.env.example`](.env.example) to `.env.local`. **Never commit `.env.local`
 | `SUPABASE_URL` | Yes | No | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | **Yes** | Supabase `service_role` key, used by the server only |
 | `PAYSTACK_SECRET_KEY` | For payments | **Yes** | `sk_test_…` for testing, `sk_live_…` for launch |
+| `PAYSTACK_TEST_DATABASE_ISOLATED` | For local test payments | No | Set to `true` only when Supabase points to an isolated test project; otherwise test checkouts are blocked to protect the campaign ledger |
 | `BREVO_API_KEY` | For receipts | **Yes** | Brevo API key |
 | `RECEIPT_REPLY_TO` | No | No | Where donors' replies go, e.g. `thesmartanhouse@gmail.com` |
-| `CRON_SECRET` | For the daily check | **Yes** | Any long random value; Vercel sends it with each scheduled call |
+| `CRON_SECRET` | For the twice-daily checks | **Yes** | Any long random value; Vercel sends it with each scheduled call |
 | `RECEIPT_FROM` | For receipts | No | For example `Smartan House <builders@smartanhouse.org>` |
 | `ADMIN_PASSWORD` | For admin | **Yes** | At least 10 characters |
 | `ADMIN_SESSION_SECRET` | For admin | **Yes** | At least 32 random characters. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
@@ -176,17 +182,17 @@ Money raised before the site went live (pledges, events, bank transfers) can be 
 
 ---
 
-## The daily check
+## Scheduled checks
 
-Once a day at about 7:00 WAT, Vercel runs `/api/cron/daily` (scheduled in [`vercel.json`](vercel.json)). It:
+Twice a day, at about 7:00 and 19:00 WAT, Vercel runs `/api/cron/daily` and `/api/cron/evening` (scheduled in [`vercel.json`](vercel.json)). Both routes run the same checks:
 
 1. **Queries the database**, so a free Supabase project never pauses for inactivity.
 2. **Checks the Brevo key** without sending anything, so the key never expires from disuse (Brevo retires keys after 90 days unused) and a broken key is caught early.
 3. **Sends receipts that are still owed**, oldest first: those held back by Brevo's daily limit or a temporary error.
 
-Every receipt is claimed in the database before it is sent, so the live payment, the daily check and the admin button can never send the same receipt twice. Problems appear in **System alerts** on the admin Overview, and the Overview shows when the check last ran (an old date means it has stopped). Both actions can also be run by hand from **Settings → Emails and the daily check**.
+Every receipt is claimed in the database before it is sent, so the live payment, the scheduled checks and the admin button can never send the same receipt twice. Problems appear in **System alerts** on the admin Overview, and the Overview shows when a check last ran. Both checks can also be run by hand from **Settings → Emails and scheduled checks**.
 
-On Vercel's free plan the check runs within about an hour of 7:00 WAT.
+On Vercel's Hobby plan, each check runs within its scheduled hour. Vercel Cron schedules use UTC.
 
 ## Legal pages
 
