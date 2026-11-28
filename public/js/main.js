@@ -627,20 +627,25 @@
     const count = $('[data-carousel-count]', root);
     slides.innerHTML = images.map(([file, title], i) => `
       <figure class="facility-carousel__slide" data-carousel-slide role="group" aria-roledescription="slide" aria-label="${i + 1} of ${images.length}" aria-hidden="${i ? 'true' : 'false'}">
-        <img src="assets/carousel/${encodeURIComponent(file)}" alt="${esc(title)}" ${i < 2 ? 'loading="eager"' : 'loading="lazy"'} ${i === 0 ? 'fetchpriority="high"' : ''} decoding="async">
+        <img data-carousel-src="assets/carousel/${encodeURIComponent(file)}" alt="${esc(title)}" loading="lazy" decoding="async">
       </figure>`).join('');
     dots.innerHTML = images.map((_, i) => `<button type="button" data-carousel-dot="${i}" aria-label="Show image ${i + 1} of ${images.length}" aria-current="${i === 0 ? 'true' : 'false'}"></button>`).join('');
     const frames = $$('[data-carousel-slide]', slides);
     const markers = $$('[data-carousel-dot]', dots);
     const stage = $('.facility-carousel__stage', root);
     let active = 0, startX = null;
+    const loadImage = index => {
+      const img = $('img', frames[index]);
+      if (!img.hasAttribute('src')) img.src = img.dataset.carouselSrc;
+    };
     const placeSlides = () => {
       const step = stage.clientWidth * .86 + 16;
       slides.style.transform = `translate3d(${stage.clientWidth * .07 - active * step}px, 0, 0)`;
     };
     const show = index => {
       active = (index + frames.length) % frames.length;
-      $('img', frames[active]).loading = 'eager';
+      loadImage(active);
+      loadImage((active + 1) % frames.length);
       frames.forEach((frame, i) => frame.setAttribute('aria-hidden', i === active ? 'false' : 'true'));
       markers.forEach((marker, i) => marker.setAttribute('aria-current', i === active ? 'true' : 'false'));
       caption.textContent = images[active][1];
