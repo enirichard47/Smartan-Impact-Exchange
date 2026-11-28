@@ -2127,6 +2127,71 @@ button, a, label, input[type=range], [role=button] { touch-action: manipulation;
 [data-theme="light"] .livebar__dot { background: #85600F; }
 @media (prefers-reduced-motion: reduce) { .livebar, .livebar__dot { animation: none; } }
 
+/* Small-screen refinements: campaign story, photo carousel and live progress */
+@media (max-width: 640px) {
+  .case__body { gap: 24px; margin-top: 40px; }
+  .case__body > .lede { max-width: 38ch; margin: 0; font-size: clamp(16px, 4.7vw, 18px); line-height: 1.65; }
+  .case__scope { max-width: none; justify-self: stretch; padding: 18px 16px; }
+  .case__scope-head { gap: 8px; font-size: 10px; letter-spacing: .08em; }
+  .case__scope-head span:last-child { white-space: nowrap; font-size: 9px; }
+  .case__scope-intro { margin-top: 16px; }
+  .case__scope-list li { grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 12px 0; }
+  .case__scope-explain { gap: 14px; margin-top: 16px; padding-top: 14px; }
+  .case__scope-explain article { grid-template-columns: 1fr; gap: 5px; }
+  .case__scope-tag { padding: 0; font-size: 10px; }
+
+  .facility-carousel__stage { aspect-ratio: 1.6 / 1; }
+  .facility-carousel__slide { flex-basis: 88%; height: 88%; }
+  .facility-carousel__arrow { width: 44px; height: 44px; font-size: 21px; }
+  .facility-carousel__eyebrow { top: 14px; left: 7%; max-width: calc(100% - 100px); font-size: 10px; line-height: 1.4; }
+  .facility-carousel__index { bottom: 14px; font-size: 10px; }
+  .facility-carousel__details { display: grid; gap: 14px; padding: 16px 0 0; }
+  .facility-carousel__caption h3 { margin-top: 6px; font-size: clamp(20px, 6vw, 26px); line-height: 1.18; }
+  .facility-carousel__tools { display: flex; width: 100%; align-items: center; justify-items: unset; justify-content: space-between; gap: 10px; }
+  .facility-carousel__progress { flex: 1 1 auto; min-width: 0; max-width: none; flex-wrap: nowrap; gap: 1px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 2px; scroll-behavior: smooth; }
+  .facility-carousel__progress button { display: grid; flex: 0 0 36px; width: 36px; height: 44px; place-items: center; background: transparent; border-radius: 0; }
+  .facility-carousel__progress button::before { content: ''; width: 7px; height: 3px; border-radius: 2px; background: var(--line-2); transition: width .25s ease, background .25s ease; }
+  .facility-carousel__progress button[aria-current="true"] { flex-basis: 44px; width: 44px; background: transparent; }
+  .facility-carousel__progress button[aria-current="true"]::before { width: 18px; background: var(--accent); }
+  .facility-carousel__hint { flex: 0 0 auto; font-size: 10px; letter-spacing: .04em; white-space: nowrap; }
+
+  .term__bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; align-items: center; padding: 11px 14px; }
+  .term__brand { grid-column: 1; grid-row: 1; letter-spacing: .1em; }
+  .term__status { grid-column: 1; grid-row: 2; justify-self: start; }
+  .term__clock { grid-column: 2; grid-row: 1 / span 2; }
+  .term__tabs button { padding: 13px 8px; font-size: 10px; letter-spacing: .08em; }
+  .tp { padding: 18px 14px; }
+  .tp__head { align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; letter-spacing: .08em; }
+  .ov__cell { padding: 12px 10px; gap: 7px; }
+  .ov__cell b { font-size: clamp(17px, 5.2vw, 20px); letter-spacing: -.04em; }
+  .ov__progress { margin-top: 18px; }
+  .ov__plabel { gap: 8px; font-size: 9px; letter-spacing: .08em; }
+  .campaign-chart { margin: 22px 0 0; padding-top: 14px; }
+  .campaign-chart__head { align-items: start; flex-wrap: wrap; gap: 10px; }
+  #campaignChartTitle { flex: 1 1 190px; }
+  #campaignChartTitle > span:first-child { font-size: 10px; letter-spacing: .07em; }
+  .campaign-chart__range, .campaign-chart__legend { font-size: 10px; letter-spacing: .04em; }
+  .campaign-chart__plot { height: 154px; }
+  .campaign-chart__axis { gap: 3px; font-size: 9px; letter-spacing: .02em; }
+  .ov__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; margin-top: 18px; padding-top: 14px; }
+  .ov__stats dt { font-size: 8px; letter-spacing: .1em; line-height: 1.4; }
+  .ov__stats dd { font-size: 12px; overflow-wrap: anywhere; }
+  .feed__row { gap: 5px 8px; padding: 13px 0; }
+  .feed__id { font-size: 10px; }
+  .feed__amt { font-size: 11px; }
+  .feed__act { font-size: 12px; }
+  .feed__time { font-size: 10px; }
+  .bars { height: 132px; gap: 2px; }
+  .bars__axis { font-size: 8px; letter-spacing: .06em; }
+}
+
+@media (max-width: 380px) {
+  .case__scope-head { letter-spacing: .07em; }
+  .facility-carousel__hint { display: none; }
+  .campaign-chart__legend { gap: 5px; }
+  .ov__stats { gap: 12px 8px; }
+}
+
 /* intro sound button: visible from the first second, in the corner */
 .op__sound { display: inline-flex; align-items: center; gap: 8px; color: #F5F7FA; border-color: rgba(63, 162, 232, .55); }
 .op__sound svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

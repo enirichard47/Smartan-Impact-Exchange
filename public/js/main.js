@@ -639,8 +639,10 @@
       if (!img.hasAttribute('src')) img.src = img.dataset.carouselSrc;
     };
     const placeSlides = () => {
-      const step = stage.clientWidth * .86 + 16;
-      slides.style.transform = `translate3d(${stage.clientWidth * .07 - active * step}px, 0, 0)`;
+      const slideWidth = frames[0].offsetWidth;
+      const gap = parseFloat(getComputedStyle(slides).columnGap) || 0;
+      const inset = (stage.clientWidth - slideWidth) / 2;
+      slides.style.transform = `translate3d(${inset - active * (slideWidth + gap)}px, 0, 0)`;
     };
     const show = index => {
       active = (index + frames.length) % frames.length;
@@ -648,6 +650,10 @@
       loadImage((active + 1) % frames.length);
       frames.forEach((frame, i) => frame.setAttribute('aria-hidden', i === active ? 'false' : 'true'));
       markers.forEach((marker, i) => marker.setAttribute('aria-current', i === active ? 'true' : 'false'));
+      if (window.matchMedia('(max-width: 640px)').matches) {
+        const marker = markers[active];
+        dots.scrollTo({ left: marker.offsetLeft - dots.offsetLeft - (dots.clientWidth - marker.offsetWidth) / 2, behavior: 'smooth' });
+      }
       caption.textContent = images[active][1];
       count.textContent = `${String(active + 1).padStart(2, '0')} / ${String(frames.length).padStart(2, '0')}`;
       placeSlides();
