@@ -71,7 +71,7 @@ window.SIX_CONFIG = {
     // The facility picture shown in the hero (The Build and The Facility use the illustration).
     // Remove `image` to show the illustration in the hero too.
     model: {
-      image: 'assets/photos/facility.webp',
+      image: 'assets/photos/facility.png',
       width: 1415, height: 1112,
       alt: 'Render of the new Smartan House facility: a three-storey building with arched balconies, a red roof and a paved forecourt',
       // Outline of each part of the building in the picture, in image pixels [x, y].
@@ -86,17 +86,6 @@ window.SIX_CONFIG = {
       },
       labels: { roof: 'ROOF', l2: 'LEVEL 02', l1: 'LEVEL 01', l0: 'GROUND FLOOR', grounds: 'GROUNDS', foundation: 'FORECOURT' },
     },
-    // Which part of the facility model lights up for each component in the Facility list.
-    // Model parts: 'l0' ground floor, 'l1' level 01, 'l2' level 02, 'roof', 'grounds', 'foundation'.
-    // Confirmed by Smartan House.
-    zones: {
-      house:     ['l1', 'l2'],          // Smartan House (residential)
-      acorn:     ['l0'],                // Acorn Incubator Hub
-      learning:  ['l0'],                // Learning spaces
-      collab:    ['l0'],                // Collaboration spaces
-      tech:      ['roof'],              // Technology
-      community: ['grounds', 'foundation'], // Facility infrastructure / shared spaces
-    },
   },
 
   /* ------------------------------------------------------------------------
@@ -107,14 +96,54 @@ window.SIX_CONFIG = {
     caseWork:    { src: 'assets/photos/case-work.webp', alt: 'A packed room at The Smartan House: young people in Smartan T-shirts standing and clapping while guests fill every seat and the floor', caption: 'The current Smartan House, full to the walls' },   // 01 young people at work in the current space
     caseSpace:   { src: 'assets/photos/case-space.webp', alt: 'A large group of young people in matching Smartan T-shirts posing and cheering with guests outside the current Smartan House', caption: 'The Smartan House community' },   // 02 the current (outgrown) space
     caseMentor:  { src: 'assets/photos/case-mentor.webp', alt: 'Young people seated around a meeting table listening to a mentor presenting in front of wall screens', caption: 'A mentoring session' },   // 03 a mentoring moment
+    cultureConf1: { src: 'assets/photos/Smartan%20culture%20conference%201.jpg', alt: 'Crucibites at the Smartan Culture Conference', caption: 'Crucibites at the Smartan Culture Conference' },
+    cultureConf2: { src: 'assets/photos/Smartan%20culture%20conference%202.jpg', alt: 'Smartans presenting at the Smartan Culture Conference', caption: 'Smartans Presenting at the Smartan Culture Conference' },
+    cultureConf3: { src: 'assets/photos/Smartan%20culture%20conference%203.jpg', alt: 'Young people participating in the Smartan Culture Conference', caption: 'Young People Participating in the Smartan Culture Conference' },
     facExterior: { src: 'assets/photos/facility.webp', alt: 'Render of the new Smartan House facility: a three-storey building with arched balconies, a red roof and a paved forecourt', caption: 'The new Smartan House facility, render' },   // 04 architect's render, exterior
     facSite:     { src: 'assets/photos/facility-site.webp', alt: 'The existing three-storey building on the site: weathered concrete walls, arched balconies with white railings and a palm tree in front', caption: 'The site today' },   // 05 the site today
     facAcorn:    { src: 'assets/photos/facility-acorn.webp', alt: 'Render of the Acorn Incubator Hub: a large U-shaped meeting table with leather chairs facing a wall of screens', caption: 'Render: Acorn Incubator Hub' },   // 06 render, Acorn Incubator Hub
     facPlan:     { src: 'assets/photos/facility-residence.webp', alt: 'Render of a Smartan House room: four bunk beds with navy bedding, a shared study desk between two windows and a patterned rug', caption: 'Render: Smartan House residence' },   // 07 render, Smartan House residence
-    // 08 the building's current state, under the build milestones. Swap in a newer photo
-    // (and update the caption) as work progresses.
-    siteLatest:  { src: 'assets/photos/facility-site.webp', alt: 'The current state of the building: a three-storey structure with weathered concrete walls, arched balconies with white railings and a palm tree in front', caption: 'Current state of the building' },
   },
+
+  galleryImages: [
+    ['Ornate gates beside elegant conference seating.png', 'Conference seating beside the courtyard gates'],
+    ['28d16549-d89b-451e-bdc5-9d637928661c.png', 'Smartan House facility render'],
+    ['Aerial fab lab with compact side stair.png', 'Aerial view of the fabrication lab'],
+    ['Aerial Renovation With Twin Water Towers.png', 'Aerial view of the facility renovation'],
+    ['Balcony Corridor with Decorative Courtyard Gate.png', 'Balcony corridor and courtyard gate'],
+    ['Balcony view of conference and incubator.png', 'Balcony view of the conference and incubator spaces'],
+    ['Bright sage-and-ivory bathroom renovation-11.png', 'Bathroom renovation in sage and ivory'],
+    ['exec-48a8ed7d-de57-4570-9eba-3961fc023b01.png', 'Smartan House facility interior'],
+    ['exec-589cceaf-eb90-4d0b-8d4a-cef7ea10be21.png', 'Smartan House facility interior'],
+    ['exec-aa311249-6b4b-44ac-ac2f-68bf906565ae.png', 'Smartan House facility interior'],
+    ['exec-ab44dab8-40c5-432c-ae38-59aa2beb40fd.png', 'Smartan House facility interior'],
+    ['exec-d9018b7f-8389-4bd5-867e-750cb2c7bd3f.png', 'Smartan House facility interior'],
+    ['Inside the Acorn Incubator.png', 'Inside the Acorn Incubator Hub'],
+    ['Inside the Smartan House kitchen-12.png', 'Inside the Smartan House kitchen'],
+    ['Modern pavilion with conference and incubator.png', 'Pavilion with conference and incubator spaces'],
+    ['Refined Lagos guest reception parlour-6.png', 'Guest reception parlour'],
+    ['Refined Lagos Guest Room Retreat-10.png', 'Smartan House guest room'],
+    ['Refined Lagos Youth Learning Classroom-9.png', 'Youth learning classroom'],
+    ['Renovated Smartan House Courtyard Facade.png', 'Renovated Smartan House courtyard facade'],
+    ['Renovated Smartan House courtyard.png', 'Renovated Smartan House courtyard'],
+    ['Seamless Ivory Wall in Veranda Corridor.png', 'Veranda corridor with ivory walls'],
+    ['Smartan House Conference Hall and Incubator.png', 'Smartan House conference hall and incubator'],
+    ['Smartan House Fab Lab Courtyard.png', 'Smartan House fabrication lab courtyard'],
+    ['Smartan House Fab Lab Passage.png', 'Passage through the fabrication lab'],
+    ['Smartan House fabrication lab.png', 'Smartan House fabrication lab'],
+    ['Smartan House four-person bunk bedroom-3.png', 'Four-person Smartan House bedroom'],
+    ['Smartan House from the parking lane.png', 'Smartan House viewed from the parking lane'],
+    ['Smartan House marquee, reverse tropical elevation.png', 'Smartan House tropical elevation'],
+    ['Smartan House Warm Ivory Renovation.png', 'Warm ivory Smartan House renovation'],
+    ['Smartan House_ Lagos digital learning lab-7.png', 'Smartan House digital learning lab'],
+    ['Smartan House’s tropical incubator facade.png', 'Tropical facade of the incubator hub'],
+    ['Street-facing house with a clear rooftop skyline.png', 'Street-facing Smartan House with rooftop skyline'],
+    ['Warm communal dining at Smartan House-1.png', 'Communal dining space at Smartan House'],
+    ['Warm ivory three-bed sick bay renovation-4.png', 'Three-bed sick bay renovation'],
+    ['Warm Lagos mentoring clinic renovation-8.png', 'Mentoring clinic renovation'],
+    ['Warm Oak and Sage Twin Room-2.png', 'Twin room in warm oak and sage'],
+    ['Welcoming Lagos Youth Community Lounge-5.png', 'Youth community lounge'],
+  ],
 
   /* ------------------------------------------------------------------------
      LAUNCH / OPENING BELL

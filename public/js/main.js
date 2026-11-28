@@ -143,6 +143,7 @@
     const bar = el.closest('[role=progressbar]');
     if (bar) bar.setAttribute('aria-valuenow', (p * 100).toFixed(2));
   };
+  let renderCumulativeChart = () => {};
 
   // initial values (before count-up) so nothing flashes as ₦0 in live mode
   bound.forEach(el => { const f = FMT[el.dataset.bind]; if (f) el.textContent = f(vals()[el.dataset.bind]); });
@@ -169,6 +170,7 @@
     seqNow.style.setProperty('--now', Math.min(100, v.progress));   // keeps the label inside the track
     $('#calcId').textContent = bid(nextId());
     $('#acqId').textContent = bid(nextId());
+    renderCumulativeChart();
   }
 
   /* ---------- clock ---------- */
@@ -190,6 +192,7 @@
     ['l1', 0.25, 0.50],
     ['l2', 0.45, 0.72],
     ['roof', 0.65, 0.90],
+    ['pavilion', 0.08, 0.34],
     ['grounds', 0.80, 0.97],
   ];
   const BW = 14, BD = 6, FH = 1.75, Z0 = 0.25;      // building width, depth, floor height, plinth
@@ -201,11 +204,11 @@
     roof: { a: [BW, BD / 2, ZE + 0.45], dx: 36, dy: -10, t: 'ROOF' },
     grounds: { a: [BW + 0.4, BD + 2.2, 0.35], dx: 36, dy: 14, t: 'GROUNDS' },
   };
-  // which model parts each facility component lights up (config can override)
-  const ZONES = Object.assign({
-    house: ['l1', 'l2'], acorn: ['l0'], learning: ['l0'], collab: ['l0'], tech: ['roof'], community: ['grounds', 'foundation'],
-  }, (CFG.facility && CFG.facility.zones) || {});
-
+  // Illustrative exterior areas are selection cues, not confirmed room locations.
+  const ZONES = {
+    house: ['l0', 'l1', 'l2'], acorn: ['pavilion'], learning: ['l1'], fab: ['l0'], conference: ['pavilion'],
+    guest: ['l2'], community: ['grounds'], wellbeing: ['l0'], infrastructure: ['foundation', 'roof', 'grounds'],
+  };
   function createBuilding(host, opts = {}) {
     const U = 20, C = Math.cos(Math.PI / 6);
     const r = rng(opts.seed || 7);
@@ -268,6 +271,15 @@
     box('foundation', -0.8, -0.6, 0, BW + 1.8, BD + 3.4, Z0, null, 'f-g');
     for (let x = 0.6; x < BW; x += 1.4) line('foundation', 'pv', [x, BD + 0.1, Z0], [x, BD + 2.7, Z0]);
 
+    // left-side lower wing, visible in the aerial reference
+    const wingX = -4.8, wingW = 4.5, wingZ = Z0;
+    box('l0', wingX, 0, wingZ, wingW, BD, FH);
+    [[wingX + .45, wingX + 1.35], [wingX + 2.5, wingX + 3.45]].forEach(([a, b]) =>
+      win('l0', [[a, BD, wingZ + .38], [b, BD, wingZ + .38], [b, BD, wingZ + 1.25], [a, BD, wingZ + 1.25]]));
+    box('l1', wingX, 0, wingZ + FH, wingW, BD, FH);
+    [0, 2.15].forEach(offset => arch('l1', wingX + .25 + offset, wingX + 1.9 + offset, wingZ + FH + .08, wingZ + 2 * FH - .12, 'f f-g arch'));
+    box('roof', wingX - .14, -.14, wingZ + 2 * FH, wingW + .28, BD + .28, .18);
+
     // ground floor: doors and windows, ledge (string course) above
     box('l0', 0, 0, Z0, BW, BD, FH);
     [[0.9, 1.7, 'd'], [2.3, 3.3, 'w'], [4.0, 4.8, 'd'], [5.1, 5.9, 'd'], [6.6, 7.8, 'w'], [8.6, 9.4, 'd'], [9.8, 10.6, 'd'], [11.2, 12.4, 'w']]
@@ -275,6 +287,18 @@
     // side wall: two small windows
     [[3.0, 3.7], [4.4, 5.1]].forEach(([a, b]) => win('l0', [[BW, a, Z0 + 0.35], [BW, b, Z0 + 0.35], [BW, b, Z0 + 1.1], [BW, a, Z0 + 1.1]]));
     box('l0', -0.12, -0.12, Z0 + FH - 0.08, BW + 0.24, BD + 0.24, 0.16);          // ledge
+
+    // detached front pavilion for the Acorn Hub and conference/collaboration spaces
+    const labX = .5, labY = 7.2, labW = 13.4, labD = 3.5, labZ = .08, labH = 1.32;
+    box('pavilion', labX - .18, labY - .18, 0, labW + .36, labD + .36, labZ, null, 'f-g');
+    box('pavilion', labX, labY, labZ, labW, labD, labH);
+    for (let i = 0; i < 7; i++) {
+      const x0 = labX + .22 + i * (labW - .44) / 7, x1 = labX + .22 + (i + 1) * (labW - .44) / 7 - .08;
+      win('pavilion', [[x0, labY + labD, labZ + .18], [x1, labY + labD, labZ + .18], [x1, labY + labD, labZ + labH - .12], [x0, labY + labD, labZ + labH - .12]]);
+    }
+    const labEave = labZ + labH, labRidge = labEave + .38;
+    poly('pavilion', 'f f-t', [[labX - .12, labY, labEave], [labX + labW + .12, labY, labEave], [labX + labW + .12, labY + labD / 2, labRidge], [labX - .12, labY + labD / 2, labRidge]]);
+    poly('pavilion', 'f f-l', [[labX - .12, labY + labD, labEave], [labX + labW + .12, labY + labD, labEave], [labX + labW + .12, labY + labD / 2, labRidge], [labX - .12, labY + labD / 2, labRidge]]);
 
     // upper floors: four arched balcony bays each
     ['l1', 'l2'].forEach((part, k) => {
@@ -337,6 +361,10 @@
         grow(left ? lx - 4 - tw : lx + 4 + tw, ly);
         labels += `<g class="lbl" data-for="${k}"><line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(lx)}" y2="${f1(ly)}"/><circle cx="${f1(ax)}" cy="${f1(ay)}" r="2"/><text x="${f1(left ? lx - 4 : lx + 4)}" y="${f1(ly + 3)}" text-anchor="${left ? 'end' : 'start'}">${L.t}</text></g>`;
       });
+      const [ax, ay] = P(labX + labW * .78, labY + labD, labRidge);
+      const lx = ax + 42, ly = ay + 24, title = 'ACORN + CONFERENCE PAVILION';
+      grow(lx + 4 + title.length * 6.4, ly);
+      labels += `<g class="lbl" data-for="pavilion"><line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(lx)}" y2="${f1(ly)}"/><circle cx="${f1(ax)}" cy="${f1(ay)}" r="2"/><text x="${f1(lx + 4)}" y="${f1(ly + 3)}">${title}</text></g>`;
     }
 
     const pad = 18;
@@ -588,24 +616,57 @@
     });
   })();
 
-  /* ---------- verified milestones ---------- */
+  /* ---------- facility picture carousel ---------- */
   (() => {
-    const ms = D.milestones || [];
-    const done = ms.filter(m => m.status === 'complete').length;
-    const cur = ms.findIndex(m => m.status !== 'complete');
-    const status = m => (m.status === 'complete'
-      ? `✓ VERIFIED${m.verifiedOn ? ` ${fmtDate(m.verifiedOn)}` : ''}`
-      : m.status === 'in-progress' ? 'IN PROGRESS' : 'UPCOMING');
-    $('#mtrack').innerHTML = ms.map((m, i) => `
-      <li class="ms ms--${esc(m.status)}">
-        <i class="ms__dot"></i>
-        <span class="ms__n mono">${String(i + 1).padStart(2, '0')}</span>
-        <b class="ms__label">${esc(m.label)}</b>
-        <span class="ms__st mono">${status(m)}</span>
-      </li>`).join('');
-    $('#mtrackNote').textContent = `${String(done).padStart(2, '0')} OF ${String(ms.length).padStart(2, '0')} MILESTONES VERIFIED`;
-    const active = ms.some(m => m.status !== 'upcoming');
-    if ($('#heroMilestone')) $('#heroMilestone').textContent = active && cur >= 0 ? `MILESTONE ${String(cur + 1).padStart(2, '0')} / ${String(ms.length).padStart(2, '0')}` : 'ILLUSTRATIVE MODEL';
+    const root = $('[data-facility-carousel]');
+    const images = CFG.galleryImages || [];
+    if (!root || !images.length) return;
+    const slides = $('[data-carousel-slides]', root);
+    const dots = $('[data-carousel-dots]', root);
+    const caption = $('[data-carousel-caption]', root);
+    const count = $('[data-carousel-count]', root);
+    slides.innerHTML = images.map(([file, title], i) => `
+      <figure class="facility-carousel__slide" data-carousel-slide role="group" aria-roledescription="slide" aria-label="${i + 1} of ${images.length}" aria-hidden="${i ? 'true' : 'false'}">
+        <img src="assets/carousel/${encodeURIComponent(file)}" alt="${esc(title)}" ${i < 2 ? 'loading="eager"' : 'loading="lazy"'} ${i === 0 ? 'fetchpriority="high"' : ''} decoding="async">
+      </figure>`).join('');
+    dots.innerHTML = images.map((_, i) => `<button type="button" data-carousel-dot="${i}" aria-label="Show image ${i + 1} of ${images.length}" aria-current="${i === 0 ? 'true' : 'false'}"></button>`).join('');
+    const frames = $$('[data-carousel-slide]', slides);
+    const markers = $$('[data-carousel-dot]', dots);
+    const stage = $('.facility-carousel__stage', root);
+    let active = 0, startX = null;
+    const placeSlides = () => {
+      const step = stage.clientWidth * .86 + 16;
+      slides.style.transform = `translate3d(${stage.clientWidth * .07 - active * step}px, 0, 0)`;
+    };
+    const show = index => {
+      active = (index + frames.length) % frames.length;
+      $('img', frames[active]).loading = 'eager';
+      frames.forEach((frame, i) => frame.setAttribute('aria-hidden', i === active ? 'false' : 'true'));
+      markers.forEach((marker, i) => marker.setAttribute('aria-current', i === active ? 'true' : 'false'));
+      caption.textContent = images[active][1];
+      count.textContent = `${String(active + 1).padStart(2, '0')} / ${String(frames.length).padStart(2, '0')}`;
+      placeSlides();
+    };
+    $('[data-carousel-prev]', root).addEventListener('click', () => show(active - 1));
+    $('[data-carousel-next]', root).addEventListener('click', () => show(active + 1));
+    dots.addEventListener('click', e => {
+      const marker = e.target.closest('[data-carousel-dot]');
+      if (marker) show(Number(marker.dataset.carouselDot));
+    });
+    root.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); show(active - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); show(active + 1); }
+    });
+    slides.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+    slides.addEventListener('touchend', e => {
+      if (startX == null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 45) show(active + (dx < 0 ? 1 : -1));
+      startX = null;
+    }, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(placeSlides).observe(stage);
+    else window.addEventListener('resize', placeSlides, { passive: true });
+    show(0);
   })();
 
   /* ======================================================================
@@ -647,6 +708,73 @@
     barsEl.innerHTML = '<p class="mono">DAILY ACTIVITY APPEARS AFTER THE CAMPAIGN’S FIRST FULL DAY.</p>';
     $('#flowAxis').hidden = true;
   }
+  renderCumulativeChart = () => {
+    const chart = $('#campaignChart');
+    const svg = $('svg', chart);
+    const grid = $('[data-chart-grid]', svg);
+    const area = $('[data-chart-area]', svg);
+    const line = $('[data-chart-line]', svg);
+    const point = $('[data-chart-point]', svg);
+    const currentLabel = $('[data-chart-value]', svg);
+    const targetLine = $('[data-chart-target]', svg);
+    const targetLabel = $('[data-chart-target-label]', svg);
+    const empty = $('[data-chart-empty]', chart);
+    const width = 900, left = 72, right = 878, top = 24, bottom = 206;
+    const target = CFG.target;
+    const current = Math.max(0, S.raised);
+    const max = Math.max(target, current) * 1.08;
+    const y = value => bottom - (Math.max(0, value) / max) * (bottom - top);
+    const shortMoney = value => value >= 1e9 ? `₦${(value / 1e9).toFixed(value % 1e9 ? 1 : 0)}B`
+      : value >= 1e6 ? `₦${(value / 1e6).toFixed(value % 1e6 ? 1 : 0)}M`
+        : `₦${nf.format(Math.round(value))}`;
+    const targetY = y(target);
+    targetLine.setAttribute('x1', left); targetLine.setAttribute('x2', right);
+    targetLine.setAttribute('y1', targetY); targetLine.setAttribute('y2', targetY);
+    targetLabel.setAttribute('x', left + 4); targetLabel.setAttribute('y', Math.max(top + 12, targetY - 7));
+    targetLabel.textContent = `${shortMoney(target)} TARGET`;
+    const ticks = [0, target / 2];
+    grid.innerHTML = ticks.map(value => {
+      const yy = y(value);
+      return `<line class="campaign-chart__gridline" x1="${left}" x2="${right}" y1="${yy}" y2="${yy}"/><text class="campaign-chart__tick" x="${left - 12}" y="${yy + 4}" text-anchor="end">${shortMoney(value)}</text>`;
+    }).join('');
+    if (!flow.length) {
+      chart.classList.add('is-empty');
+      empty.hidden = false;
+      line.setAttribute('d', ''); area.setAttribute('d', '');
+      point.setAttribute('cx', right); point.setAttribute('cy', bottom);
+      currentLabel.textContent = '';
+      $('#campaignChartRange').textContent = 'AWAITING VERIFIED DAILY DATA';
+      $('#campaignChartStart').textContent = '—';
+      $('#campaignChartMiddle').textContent = '—';
+      chart.setAttribute('aria-label', `No verified daily contribution history is available yet. Current campaign total: ${naira(current)}.`);
+      return;
+    }
+    chart.classList.remove('is-empty');
+    empty.hidden = true;
+    const dailyTotal = flow.reduce((sum, units) => sum + Math.max(0, Number(units) || 0), 0) * CFG.unitPrice;
+    let cumulative = Math.max(0, current - dailyTotal);
+    const values = [cumulative];
+    flow.forEach(units => { cumulative += Math.max(0, Number(units) || 0) * CFG.unitPrice; values.push(cumulative); });
+    const points = values.map((value, i) => ({
+      x: left + (i / (values.length - 1)) * (right - left),
+      y: y(value), value,
+    }));
+    const path = points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    line.setAttribute('d', path);
+    area.setAttribute('d', `${path} L${right},${bottom} L${left},${bottom} Z`);
+    const last = points[points.length - 1];
+    point.setAttribute('cx', last.x); point.setAttribute('cy', last.y);
+    currentLabel.setAttribute('x', right - 2); currentLabel.setAttribute('y', Math.max(top + 12, last.y - 12));
+    currentLabel.textContent = shortMoney(current);
+    const daySpan = flow.length;
+    $('#campaignChartRange').textContent = `LAST ${daySpan} DAYS`;
+    const firstDate = new Date(); firstDate.setDate(firstDate.getDate() - (daySpan - 1));
+    $('#campaignChartStart').textContent = dayLabel(firstDate);
+    const middleDate = new Date(); middleDate.setDate(middleDate.getDate() - Math.floor((daySpan - 1) / 2));
+    $('#campaignChartMiddle').textContent = dayLabel(middleDate);
+    chart.setAttribute('aria-label', `Cumulative verified contributions over the last ${daySpan} days, ending at ${naira(current)}, compared with the ${naira(target)} target.`);
+  };
+  renderCumulativeChart();
   SIX.once(barsEl, () => barsEl.classList.add('is-in'), { threshold: 0.3 });
   const bumpFlow = units => {
     if (!flow.length) return;
@@ -674,23 +802,6 @@
       if (!panels.clientWidth) return;
       setActive(Math.round(panels.scrollLeft / panels.clientWidth));
     }, { passive: true });
-  })();
-
-  /* ---------- Impact Index — project milestone progress ---------- */
-  (() => {
-    const rows = D.index || [];
-    const withValue = rows.filter(x => x.value != null);
-    $('#ixRows').innerHTML = rows.map(x => `
-      <div class="ix__row" role="row">
-        <span class="ix__name" role="cell">${esc(x.label)}</span>
-        <span class="ix__comp" role="cell">${x.value != null
-          ? `<span class="pbar"><i style="--p:${x.value / 100}"></i></span><b class="mono">${(+x.value).toFixed(0)}%</b>`
-          : '<span class="pbar pbar--empty"></span><b class="mono dim">—</b>'}</span>
-        <span class="ix__when mono r" role="cell">${x.verifiedOn ? fmtDate(x.verifiedOn) : 'AWAITING'}</span>
-      </div>`).join('');
-    $('#ixComposite').textContent = withValue.length
-      ? `${(withValue.reduce((s, x) => s + +x.value, 0) / withValue.length).toFixed(0)}%`
-      : '—';
   })();
 
   /* ======================================================================
