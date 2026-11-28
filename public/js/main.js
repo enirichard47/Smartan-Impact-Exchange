@@ -622,16 +622,13 @@
     const images = CFG.galleryImages || [];
     if (!root || !images.length) return;
     const slides = $('[data-carousel-slides]', root);
-    const dots = $('[data-carousel-dots]', root);
     const caption = $('[data-carousel-caption]', root);
     const count = $('[data-carousel-count]', root);
     slides.innerHTML = images.map(([file, title], i) => `
       <figure class="facility-carousel__slide" data-carousel-slide role="group" aria-roledescription="slide" aria-label="${i + 1} of ${images.length}" aria-hidden="${i ? 'true' : 'false'}">
         <img data-carousel-src="assets/carousel/${encodeURIComponent(file)}" alt="${esc(title)}" loading="lazy" decoding="async">
       </figure>`).join('');
-    dots.innerHTML = images.map((_, i) => `<button type="button" data-carousel-dot="${i}" aria-label="Show image ${i + 1} of ${images.length}" aria-current="${i === 0 ? 'true' : 'false'}"></button>`).join('');
     const frames = $$('[data-carousel-slide]', slides);
-    const markers = $$('[data-carousel-dot]', dots);
     const stage = $('.facility-carousel__stage', root);
     let active = 0, startX = null;
     const loadImage = index => {
@@ -639,31 +636,19 @@
       if (!img.hasAttribute('src')) img.src = img.dataset.carouselSrc;
     };
     const placeSlides = () => {
-      const slideWidth = frames[0].offsetWidth;
-      const gap = parseFloat(getComputedStyle(slides).columnGap) || 0;
-      const inset = (stage.clientWidth - slideWidth) / 2;
-      slides.style.transform = `translate3d(${inset - active * (slideWidth + gap)}px, 0, 0)`;
+      slides.style.transform = `translate3d(${-active * stage.clientWidth}px, 0, 0)`;
     };
     const show = index => {
       active = (index + frames.length) % frames.length;
       loadImage(active);
       loadImage((active + 1) % frames.length);
       frames.forEach((frame, i) => frame.setAttribute('aria-hidden', i === active ? 'false' : 'true'));
-      markers.forEach((marker, i) => marker.setAttribute('aria-current', i === active ? 'true' : 'false'));
-      if (window.matchMedia('(max-width: 640px)').matches) {
-        const marker = markers[active];
-        dots.scrollTo({ left: marker.offsetLeft - dots.offsetLeft - (dots.clientWidth - marker.offsetWidth) / 2, behavior: 'smooth' });
-      }
       caption.textContent = images[active][1];
       count.textContent = `${String(active + 1).padStart(2, '0')} / ${String(frames.length).padStart(2, '0')}`;
       placeSlides();
     };
     $('[data-carousel-prev]', root).addEventListener('click', () => show(active - 1));
     $('[data-carousel-next]', root).addEventListener('click', () => show(active + 1));
-    dots.addEventListener('click', e => {
-      const marker = e.target.closest('[data-carousel-dot]');
-      if (marker) show(Number(marker.dataset.carouselDot));
-    });
     root.addEventListener('keydown', e => {
       if (e.key === 'ArrowLeft') { e.preventDefault(); show(active - 1); }
       if (e.key === 'ArrowRight') { e.preventDefault(); show(active + 1); }
