@@ -6,7 +6,7 @@ import { env } from '@/lib/env';
 // served separately by app/route.ts from site/index.html.
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
-  title: 'Smartan Impact Exchange',
+  title: 'Smartan Bricks Exchange',
   description: 'Help build the new Smartan House facility, brick by brick.',
   icons: { icon: '/assets/logo-mark.png' },
 };

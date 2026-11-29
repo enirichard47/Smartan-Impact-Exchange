@@ -1,5 +1,5 @@
 -- ============================================================================
--- Smartan Impact Exchange: database schema (Supabase / Postgres)
+-- Smartan Bricks Exchange: database schema (Supabase / Postgres)
 -- Run once in the Supabase SQL editor. Safe to re-run: it only creates what is
 -- missing and seeds the default milestones, budget lines and index labels.
 --

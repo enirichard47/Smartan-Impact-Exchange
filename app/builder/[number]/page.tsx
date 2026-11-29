@@ -27,15 +27,15 @@ export default async function BuilderPage({ params }: Props) {
   const host = env.siteUrl.replace(/^https?:\/\//, '');
   return (
     <main className="bpage">
-      <a className="bpage__brand" href="/" aria-label="Smartan Impact Exchange home">
+      <a className="bpage__brand" href="/" aria-label="Smartan Bricks Exchange home">
         <img src="/assets/logo-mark.png" alt="" width={36} height={34} />
-        <span>Smartan Impact Exchange</span>
+        <span>Smartan Bricks Exchange</span>
       </a>
 
       <section className="bc" aria-label={`Builder card ${builderId(b.number)}`}>
         <div className="bc__in">
           <div className="bc__top">
-            <span className="bc__brand">SMARTAN IMPACT EXCHANGE</span>
+            <span className="bc__brand">SMARTAN BRICKS EXCHANGE</span>
             <img className="bc__logo" src="/assets/logo-mark.png" alt="" width={64} height={64} />
           </div>
           <div className="bc__mid">

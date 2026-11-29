@@ -5,7 +5,7 @@ import { LEGAL } from '@/lib/legal';
 import { LegalPage, Mail, type Section } from '../legal-page';
 
 export const metadata: Metadata = {
-  title: 'Terms of Contribution | Smartan Impact Exchange',
+  title: 'Terms of Contribution | Smartan Bricks Exchange',
   description: 'The terms that apply when you lay a brick in the Smartan House facility campaign. Impact Units are contributions, not investments.',
 };
 
@@ -18,7 +18,7 @@ const sections: Section[] = [
     title: 'About this campaign',
     body: (
       <>
-        <p>The Smartan Impact Exchange (&ldquo;SIX&rdquo;) is a fundraising campaign run by {LEGAL.entity} (&ldquo;Smartan House&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) to build the new Smartan House facility, including the Acorn Incubator Hub, and three fab laboratories in Lagos, Abia State and Abuja. The campaign target is {target}, campaign ID {CAMPAIGN.id}.</p>
+        <p>The Smartan Bricks Exchange (&ldquo;SBE&rdquo;) is a fundraising campaign run by {LEGAL.entity} (&ldquo;Smartan House&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) to build the new Smartan House facility, including the Acorn Incubator Hub, and three fab laboratories in Lagos, Abia State and Abuja. The campaign target is {target}, campaign ID {CAMPAIGN.id}.</p>
         <p>These terms apply to every contribution made through this website. By making a contribution you agree to them.</p>
       </>
     ),
@@ -127,7 +127,7 @@ const sections: Section[] = [
 export default function TermsPage() {
   return (
     <LegalPage
-      kicker="SMARTAN IMPACT EXCHANGE"
+      kicker="SMARTAN BRICKS EXCHANGE"
       title="Terms of Contribution"
       intro={<p>The short version: you are giving towards a building, not buying an investment. Each {unit} lays one brick. You get a Builder number and a receipt, and we publish how the money is used.</p>}
       sections={sections}

@@ -1,4 +1,4 @@
-# Smartan Impact Exchange
+# Smartan Bricks Exchange
 
 The fundraising site for the new Smartan House facility and the Acorn Incubator Hub. The target is **₦1,000,000,000**, raised **brick by brick**: every ₦10,000 is one brick (one Impact Unit), and one brick is also the minimum contribution.
 

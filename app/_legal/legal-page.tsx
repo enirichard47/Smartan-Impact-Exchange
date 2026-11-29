@@ -10,9 +10,9 @@ export function LegalPage({ kicker, title, intro, sections, other }: {
   return (
     <main className="legal">
       <header className="legal__top">
-        <a className="bpage__brand" href="/" aria-label="Smartan Impact Exchange home">
+        <a className="bpage__brand" href="/" aria-label="Smartan Bricks Exchange home">
           <img src="/assets/logo-mark.png" alt="" width={32} height={32} />
-          <span>Smartan Impact Exchange</span>
+          <span>Smartan Bricks Exchange</span>
         </a>
         <a className="legal__back" href="/">Back to the campaign</a>
       </header>

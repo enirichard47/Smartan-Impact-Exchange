@@ -60,7 +60,7 @@ export async function sendReceipt(r: Receipt): Promise<SendResult> {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
     <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #dde3ea">
       <tr><td style="background:#07090d;color:#f5f7fa;padding:28px">
-        <div style="font:500 11px/1 Menlo,Consolas,monospace;letter-spacing:2px;color:#8b949e">SMARTAN IMPACT EXCHANGE</div>
+        <div style="font:500 11px/1 Menlo,Consolas,monospace;letter-spacing:2px;color:#8b949e">SMARTAN BRICKS EXCHANGE</div>
         <div style="font-size:30px;font-weight:600;margin-top:18px">I'm a Builder.</div>
         <div style="font:500 20px/1.3 Menlo,Consolas,monospace;color:#3fa2e8;margin-top:10px">BUILDER ${builderId(r.builderNumber)}</div>
         <div style="font:500 12px/1 Menlo,Consolas,monospace;letter-spacing:1px;margin-top:8px">${plural(r.units, 'BRICK').toUpperCase()} LAID</div>

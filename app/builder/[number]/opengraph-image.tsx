@@ -10,7 +10,7 @@ import { builderId, num, watMonth } from '@/lib/format';
 // Same design as the Builder card (css .bc), laid out at 1200×630.
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
-export const alt = 'Smartan Impact Exchange Builder card';
+export const alt = 'Smartan Bricks Exchange Builder card';
 
 const MUTED = 'rgba(245,247,250,.5)';
 
@@ -37,7 +37,7 @@ export default async function Image({ params }: { params: Promise<{ number: stri
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#0A0D12', color: '#F5F7FA', padding: '64px 72px 56px', fontFamily: 'sans-serif' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', fontSize: 22, letterSpacing: 6, color: 'rgba(245,247,250,.62)' }}>SMARTAN IMPACT EXCHANGE</div>
+          <div style={{ display: 'flex', fontSize: 22, letterSpacing: 6, color: 'rgba(245,247,250,.62)' }}>SMARTAN BRICKS EXCHANGE</div>
           {mark ? <img src={mark} width={64} height={64} alt="" /> : null}
         </div>
 

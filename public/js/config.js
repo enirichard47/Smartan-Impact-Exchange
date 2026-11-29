@@ -149,7 +149,7 @@ window.SIX_CONFIG = {
      LAUNCH / OPENING BELL
      ------------------------------------------------------------------------ */
   launch: {
-    date: '2026-10-01',       // YYYY-MM-DD, in WAT
+    date: '2026-11-30',       // YYYY-MM-DD, in WAT
     openTime: '09:00',        // HH:MM, in WAT — the opening bell
     city: 'Lagos, Nigeria',
     livestreamUrl: '',        // e.g. a YouTube Live link; shows "Watch the opening bell" when set

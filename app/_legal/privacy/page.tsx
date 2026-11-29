@@ -3,8 +3,8 @@ import { LEGAL } from '@/lib/legal';
 import { LegalPage, Mail, type Section } from '../legal-page';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | Smartan Impact Exchange',
-  description: 'What the Smartan Impact Exchange collects when you contribute, why, who processes it, and your rights under the Nigeria Data Protection Act 2023.',
+  title: 'Privacy Policy | Smartan Bricks Exchange',
+  description: 'What the Smartan Bricks Exchange collects when you contribute, why, who processes it, and your rights under the Nigeria Data Protection Act 2023.',
 };
 
 const sections: Section[] = [
@@ -12,7 +12,7 @@ const sections: Section[] = [
     id: 'who',
     title: 'Who we are',
     body: (
-      <p>{LEGAL.entity} (&ldquo;Smartan House&rdquo;, &ldquo;we&rdquo;) runs the Smartan Impact Exchange campaign and is the data controller for the personal data described here. We handle it in line with the Nigeria Data Protection Act 2023. Contact us about anything in this policy at <Mail />.</p>
+      <p>{LEGAL.entity} (&ldquo;Smartan House&rdquo;, &ldquo;we&rdquo;) runs the Smartan Bricks Exchange campaign and is the data controller for the personal data described here. We handle it in line with the Nigeria Data Protection Act 2023. Contact us about anything in this policy at <Mail />.</p>
     ),
   },
   {
@@ -138,7 +138,7 @@ const sections: Section[] = [
 export default function PrivacyPage() {
   return (
     <LegalPage
-      kicker="SMARTAN IMPACT EXCHANGE"
+      kicker="SMARTAN BRICKS EXCHANGE"
       title="Privacy Policy"
       intro={<p>The short version: we ask for your name and email so we can record your contribution and send your receipt. Phone and city are optional. We never see your card details, we never sell your data, and you choose how you appear on the Builder wall.</p>}
       sections={sections}

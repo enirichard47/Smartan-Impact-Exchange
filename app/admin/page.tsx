@@ -7,7 +7,7 @@ import { Shell, VIEWS, type View } from './ui';
 import { Budget, Contributions, Index, Ledger, Milestones, MonthlyCommitments, Overview, Totals, Updates } from './views';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Admin | Smartan Impact Exchange', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Admin | Smartan Bricks Exchange', robots: { index: false, follow: false } };
 
 type Search = Promise<{ view?: string; error?: string; saved?: string; clear?: string; status?: string; q?: string; page?: string; receipt?: string }>;
 
@@ -30,7 +30,7 @@ function Gate({ children }: { children: React.ReactNode }) {
         <img src="/assets/logo-mark.png" alt="" width={44} height={42} />
         {children}
       </div>
-      <p className="ad-gate__foot">Smartan Impact Exchange</p>
+      <p className="ad-gate__foot">Smartan Bricks Exchange</p>
     </main>
   );
 }

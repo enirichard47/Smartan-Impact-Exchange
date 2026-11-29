@@ -711,13 +711,14 @@
     const area = $('[data-chart-area]', svg);
     const line = $('[data-chart-line]', svg);
     const point = $('[data-chart-point]', svg);
+    const halo = $('[data-chart-halo]', svg);
     const currentLabel = $('[data-chart-value]', svg);
     const targetLine = $('[data-chart-target]', svg);
     const targetLabel = $('[data-chart-target-label]', svg);
     const empty = $('[data-chart-empty]', chart);
     const width = svg.clientWidth || 900;
     const height = svg.clientHeight || 250;
-    const left = Math.min(72, width * .18), right = width - 16, top = 14, bottom = height - 22;
+    const left = Math.min(72, width * .18), right = width - 16, top = 18, bottom = height - 24;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     const target = CFG.target;
     const current = Math.max(0, S.raised);
@@ -731,16 +732,17 @@
     targetLine.setAttribute('y1', targetY); targetLine.setAttribute('y2', targetY);
     targetLabel.setAttribute('x', left + 4); targetLabel.setAttribute('y', Math.max(top + 12, targetY - 7));
     targetLabel.textContent = `${shortMoney(target)} TARGET`;
-    const ticks = [0, target / 2];
-    grid.innerHTML = ticks.map(value => {
+    const ticks = [0, target * .25, target * .5, target * .75, target];
+    grid.innerHTML = ticks.map((value, i) => {
       const yy = y(value);
-      return `<line class="campaign-chart__gridline" x1="${left}" x2="${right}" y1="${yy}" y2="${yy}"/><text class="campaign-chart__tick" x="${left - 12}" y="${yy + 4}" text-anchor="end">${shortMoney(value)}</text>`;
+      return `<line class="campaign-chart__gridline${i === 0 ? ' campaign-chart__gridline--base' : ''}" x1="${left}" x2="${right}" y1="${yy}" y2="${yy}"/><text class="campaign-chart__tick" x="${left - 10}" y="${yy + 4}" text-anchor="end">${shortMoney(value)}</text>`;
     }).join('');
     if (!flow.length) {
       chart.classList.add('is-empty');
       empty.hidden = false;
       line.setAttribute('d', ''); area.setAttribute('d', '');
       point.setAttribute('cx', right); point.setAttribute('cy', bottom);
+      halo.style.display = 'none';
       currentLabel.textContent = '';
       $('#campaignChartRange').textContent = 'AWAITING VERIFIED DAILY DATA';
       $('#campaignChartStart').textContent = '—';
@@ -750,6 +752,7 @@
     }
     chart.classList.remove('is-empty');
     empty.hidden = true;
+    halo.style.display = '';
     const dailyTotal = flow.reduce((sum, units) => sum + Math.max(0, Number(units) || 0), 0) * CFG.unitPrice;
     let cumulative = Math.max(0, current - dailyTotal);
     const values = [cumulative];
@@ -758,10 +761,16 @@
       x: left + (i / (values.length - 1)) * (right - left),
       y: y(value), value,
     }));
-    const path = points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const path = points.reduce((d, p, i) => {
+      if (!i) return `M${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      const prev = points[i - 1];
+      const dx = (p.x - prev.x) / 3;
+      return `${d} C${(prev.x + dx).toFixed(1)},${prev.y.toFixed(1)} ${(p.x - dx).toFixed(1)},${p.y.toFixed(1)} ${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }, '');
     line.setAttribute('d', path);
     area.setAttribute('d', `${path} L${right},${bottom} L${left},${bottom} Z`);
     const last = points[points.length - 1];
+    halo.setAttribute('cx', last.x); halo.setAttribute('cy', last.y);
     point.setAttribute('cx', last.x); point.setAttribute('cy', last.y);
     currentLabel.setAttribute('x', right - 2); currentLabel.setAttribute('y', Math.max(top + 12, last.y - 12));
     currentLabel.textContent = shortMoney(current);
@@ -1430,7 +1439,7 @@
       for (let i = 0; i < W; i += 3) x.fillRect(i, 0, 1, H);
 
       x.fillStyle = 'rgba(245,247,250,.62)'; mono(500, 24, '7px');
-      x.fillText('SMARTAN IMPACT EXCHANGE', P, 140);
+      x.fillText('SMARTAN BRICKS EXCHANGE', P, 140);
       if (logo) x.drawImage(logo, W - P - 72, 96, 72, 72);
 
       x.fillStyle = '#F5F7FA'; x.letterSpacing = '-6px'; x.font = '600 150px Inter, sans-serif';
@@ -1564,51 +1573,33 @@
     const sec = $('#bell');
     if (!sec) return;
     const L = CFG.launch;
-    const launchAt = CFG.launchAt().getTime();
     const dateLabel = fmtDate(L.date);
     const cells = $$('[data-flap]', sec);
     const keys = $$('.board__k', sec);
     const statusEls = $$('[data-market-status]');
-    const two = n => String(n).padStart(2, '0');
-    const isOpen = () => Date.now() >= launchAt;
-
     const live = $('#bellLive');
     if (L.livestreamUrl) { live.href = L.livestreamUrl; live.hidden = false; }
-
-    const countdown = () => {
-      let s = Math.max(0, Math.floor((launchAt - Date.now()) / 1000));
-      const d = Math.floor(s / 86400); s %= 86400;
-      const h = Math.floor(s / 3600); s %= 3600;
-      const m = Math.floor(s / 60); s %= 60;
-      return d ? `${d}D ${two(h)}:${two(m)}:${two(s)}` : `${two(h)}:${two(m)}:${two(s)}`;
+    const campaignDay = () => {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(new Date()).map(part => [part.type, part.value]));
+      const today = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+      const [startYear, startMonth, startDay] = L.date.split('-').map(Number);
+      const start = Date.UTC(startYear, startMonth - 1, startDay);
+      return Math.max(1, Math.floor((today - start) / 86400000) + 1);
     };
-    const setFlap = (el, text) => {
-      const tiles = $$('.flap__t', el);
-      if (tiles.length !== text.length) { SIX.flap(el, text, { spins: 2, stagger: 10 }); return; }
-      [...text].forEach((ch, i) => {
-        if (tiles[i].textContent === ch) return;
-        tiles[i].textContent = ch;
-        tiles[i].classList.remove('is-tick'); void tiles[i].offsetWidth; tiles[i].classList.add('is-tick');
-      });
-      el.setAttribute('aria-label', text);
+    const updateMeta = () => {
+      $('#bellMeta').textContent = `CAMPAIGN START DATE · ${dateLabel} · DAY ${campaignDay()} OF CAMPAIGN`;
     };
-
-    let mode = null;
     let seen = false;
-    const values = () => (mode === 'open'
-      ? [`${L.openTime} WAT`, 'MARKET OPEN', 'BUILDING BEGINS']
-      : [`${L.openTime} WAT`, 'PRE-MARKET', countdown()]);
+    const values = () => [dateLabel, 'MARKET OPEN', 'BUILDING BEGINS'];
     const flipBoard = () => values().forEach((v, i) => SIX.flap(cells[i], v, { delay: i * 420 }));
 
     const render = () => {
-      mode = isOpen() ? 'open' : 'pre';
-      const day = Math.floor((Date.now() - launchAt) / 86400000) + 1;
-      $('#bellState').textContent = mode === 'open' ? 'is open.' : 'opens soon.';
-      keys[2].textContent = mode === 'open' ? CFG.campaignId : 'OPENS IN';
-      $('#bellMeta').textContent = mode === 'open'
-        ? `OPENED ${dateLabel} AT ${L.openTime} WAT. DAY ${String(day).padStart(3, '0')} OF THE BUILD.`
-        : `THE BELL RINGS AT ${L.openTime} WAT ON ${dateLabel}, ${L.city.toUpperCase()}`;
-      statusEls.forEach(s => { s.textContent = mode === 'open' ? 'CAMPAIGN LIVE' : 'PRE-LAUNCH'; });
+      $('#bellState').textContent = 'is live.';
+      keys[2].textContent = CFG.campaignId;
+      updateMeta();
+      statusEls.forEach(s => { s.textContent = 'CAMPAIGN LIVE'; });
       if (seen) flipBoard();
       else values().forEach((v, i) => { cells[i].textContent = v; });
     };
@@ -1646,7 +1637,7 @@
     render();
     SIX.on('ready', () => SIX.once($('#bellStage'), () => {
       seen = true;
-      if (mode === 'open') strike(false);
+      strike(false);
       flipBoard();
     }, { threshold: 0.5 }));
 
@@ -1657,11 +1648,7 @@
     });
     $('#replayOpening').addEventListener('click', () => SIX.replayOpening());
 
-    setInterval(() => {
-      if (mode === 'pre' && isOpen()) { render(); strike(true); return; }
-      if (mode === 'pre' && seen) setFlap(cells[2], countdown());
-      else if (mode === 'pre') cells[2].textContent = countdown();
-    }, 1000);
+    setInterval(updateMeta, 60_000);
   })();
 
   /* ======================================================================
