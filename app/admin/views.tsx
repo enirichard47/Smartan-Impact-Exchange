@@ -24,6 +24,7 @@ import { Card, DailyBars, Empty, Kpi, Pill } from './ui';
 
 const koboToInput = (k: number | string | null) => (k == null ? '' : String(Math.round(Number(k) / 100)));
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
+const nowTime = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
 const pct = (part: number, whole: number) => (whole ? (part / whole) * 100 : 0);
 const when = (iso: string | null) => (iso ? `${watDate(iso)}, ${watTime(iso)}` : '-');
 
@@ -197,6 +198,7 @@ export async function Contributions({ status, q, page, receipt }: { status: stri
           <label className="grow"><span>Contributor name</span><input name="name" required maxLength={120} /></label>
           <label><span>Amount (₦)</span><input name="amount" inputMode="numeric" required placeholder="10000" /></label>
           <label><span>Transfer date</span><input name="date" type="date" defaultValue={today()} required /></label>
+          <label><span>Transfer time (WAT)</span><input name="time" type="time" defaultValue={nowTime()} required /></label>
         </div>
         <div className="ad-form--row">
           <label className="grow"><span>Bank transfer reference</span><input name="bank_reference" required maxLength={72} placeholder="Reference from bank statement" /></label>

@@ -95,6 +95,7 @@ export async function addBankTransfer(_: FormState, form: FormData): Promise<For
   const city = str(form, 'city') || null;
   const display = str(form, 'display');
   const date = str(form, 'date');
+  const time = str(form, 'time');
   if (!name) return reply(false, 'Enter the contributor’s name.');
   if (!amount || amount < CAMPAIGN.unitPriceKobo || amount % CAMPAIGN.unitPriceKobo !== 0) {
     return reply(false, `Enter an amount in whole bricks (₦${Math.round(CAMPAIGN.unitPriceKobo / 100)} per brick).`);
@@ -103,12 +104,15 @@ export async function addBankTransfer(_: FormState, form: FormData): Promise<For
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(false, 'Enter a valid email address or leave it blank.');
   if (!['name', 'anonymous'].includes(display)) return reply(false, 'Choose how the Builder should appear on the wall.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return reply(false, 'Enter the transfer date.');
-  const parsedDate = new Date(`${date}T12:00:00+01:00`);
-  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) return reply(false, 'Enter the transfer date.');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return reply(false, 'Enter the transfer time in WAT.');
+  const calendarDate = new Date(`${date}T00:00:00.000Z`);
+  if (Number.isNaN(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== date) return reply(false, 'Enter the transfer date.');
+  const parsedDate = new Date(`${date}T${time}:00+01:00`);
+  if (Number.isNaN(parsedDate.getTime())) return reply(false, 'Enter the transfer date and time.');
 
   const reference = `MANUAL-${bankRef}`;
   const receiptEmail = email || `manual-${randomUUID()}@offline.invalid`;
-  const paidAt = new Date(`${date}T12:00:00+01:00`).toISOString();
+  let paidAt = parsedDate.toISOString();
   const { error: insertError } = await db().from('contributions').insert({
     reference, units: amount / CAMPAIGN.unitPriceKobo, amount_kobo: amount, currency: 'NGN',
     email: receiptEmail, name, city, display, status: 'pending', channel: 'bank_transfer_manual', paid_at: paidAt,
@@ -117,11 +121,12 @@ export async function addBankTransfer(_: FormState, form: FormData): Promise<For
   if (insertError) {
     // If a previous attempt saved the pending row but failed during confirmation,
     // let the same verified transfer finish without creating a second record.
-    const { data: existing } = await db().from('contributions').select('status, amount_kobo, name, channel').eq('reference', reference).maybeSingle();
+    const { data: existing } = await db().from('contributions').select('status, amount_kobo, name, channel, paid_at').eq('reference', reference).maybeSingle();
     if (existing?.status === 'success') return reply(false, 'That bank transfer is already recorded as a confirmed contribution.');
     if (!existing || existing.status !== 'pending' || existing.channel !== 'bank_transfer_manual' || Number(existing.amount_kobo) !== amount || existing.name !== name) {
       return failed(insertError);
     }
+    if (existing.paid_at) paidAt = existing.paid_at;
   }
 
   try {
