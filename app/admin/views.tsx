@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { CAMPAIGN, hasEmail } from '@/lib/env';
 import { builderId, naira, num, receiptNo, watDate, watTime } from '@/lib/format';
 import {
-  addLedger, addUpdate, deleteLedger, deleteUpdate,
+  addLedger, addUpdate, deleteLedger, deleteUpdate, addBankTransfer,
   checkPaymentsNow, clearAll, runDailyNow, saveBudgetLine, saveIndex, saveMilestone, saveOpening, saveTotals, sendReceiptsNow,
   resendSubscriptionManagementEmail,
 } from './actions';
@@ -189,6 +189,24 @@ export async function Contributions({ status, q, page, receipt }: { status: stri
   const tabs: [string, string, number][] = [['success', 'Confirmed', cSuccess], ['pending', 'Pending', cPending], ['failed', 'Failed', cFailed]];
 
   return (
+    <>
+    <Card title="Record a verified bank transfer" meta={<span>Creates a confirmed contribution and Builder</span>}>
+      <p className="ad-help">Use this after matching the payment to the Smartan House bank statement. Each ₦10,000 is one brick. Ask the contributor whether they want their name shown or prefer to stay anonymous.</p>
+      <ActionForm action={addBankTransfer} className="ad-form">
+        <div className="ad-form--row">
+          <label className="grow"><span>Contributor name</span><input name="name" required maxLength={120} /></label>
+          <label><span>Amount (₦)</span><input name="amount" inputMode="numeric" required placeholder="10000" /></label>
+          <label><span>Transfer date</span><input name="date" type="date" defaultValue={today()} required /></label>
+        </div>
+        <div className="ad-form--row">
+          <label className="grow"><span>Bank transfer reference</span><input name="bank_reference" required maxLength={72} placeholder="Reference from bank statement" /></label>
+          <label className="grow"><span>Email (optional, for receipt)</span><input name="email" type="email" autoComplete="email" /></label>
+          <label><span>City (optional)</span><input name="city" maxLength={80} /></label>
+          <label><span>Builder Wall</span><Select name="display" required defaultValue="name" options={[{ value: 'name', label: 'Show name' }, { value: 'anonymous', label: 'Anonymous' }]} /></label>
+        </div>
+        <SubmitButton pending="Recording transfer…">Confirm bank transfer</SubmitButton>
+      </ActionForm>
+    </Card>
     <Card flush>
       <div className="ad-toolbar">
         <div className="ad-seg" role="tablist">
@@ -213,9 +231,10 @@ export async function Contributions({ status, q, page, receipt }: { status: stri
                 const b = Array.isArray(c.builders) ? c.builders[0] : c.builders;
                 const at = c.paid_at || c.created_at;
                 const rn = receiptNo(c.receipt_number);
-                const state = c.status === 'success' ? (c.receipt_sent_at ? 'Confirmed, receipt emailed' : 'Confirmed, receipt not emailed yet') : c.status === 'pending' ? 'Pending' : 'Failed';
+                const noEmail = c.channel === 'bank_transfer_manual' && c.email?.endsWith('@offline.invalid');
+                const state = c.status === 'success' ? (noEmail ? 'Confirmed, no email provided' : c.receipt_sent_at ? 'Confirmed, receipt emailed' : 'Confirmed, receipt not emailed yet') : c.status === 'pending' ? 'Pending' : 'Failed';
                 const pill = c.status === 'success'
-                  ? (c.receipt_sent_at ? <Pill tone="success">Emailed</Pill> : <Pill tone="pending">Not emailed</Pill>)
+                  ? (noEmail ? <Pill tone="neutral">No email</Pill> : c.receipt_sent_at ? <Pill tone="success">Emailed</Pill> : <Pill tone="pending">Not emailed</Pill>)
                   : c.status === 'pending' ? <Pill tone="pending">Pending</Pill> : <Pill tone="failed">Failed</Pill>;
                 const details: Details = {
                   title: c.name,
@@ -223,10 +242,10 @@ export async function Contributions({ status, q, page, receipt }: { status: stri
                   rows: [
                     ['Date', when(at)], ['Status', state],
                     ['Name', c.name], ['Shown publicly', c.display === 'anonymous' ? 'Anonymous' : 'By first name and initial'],
-                    ['Email', c.email, true], ['Phone', c.phone || '', true], ['City', c.city || ''],
+                    ['Email', noEmail ? 'Not provided' : c.email, true], ['Phone', c.phone || '', true], ['City', c.city || ''],
                     ['Bricks', num(c.units)], ['Amount', naira(c.amount_kobo)],
                     ['Builder', b ? builderId(b.number) : '', true], ['Receipt number', rn || '', true],
-                    ['Payment channel', c.channel || ''], ['Paystack reference', c.reference, true],
+                    ['Payment channel', c.channel || ''], ['Payment reference', c.reference, true],
                   ],
                 };
                 return (
@@ -234,7 +253,7 @@ export async function Contributions({ status, q, page, receipt }: { status: stri
                     <td data-label="Date"><div className="ad-stack"><span>{watDate(at)}</span><span className="dim mono">{watTime(at)}</span></div></td>
                     <td data-label="Donor"><div className="ad-stack">
                       <b>{c.name}{c.display === 'anonymous' ? <Pill tone="neutral">Anonymous</Pill> : null}</b>
-                      <span className="ad-break">{c.email}</span>
+                      <span className="ad-break">{noEmail ? 'No email provided' : c.email}</span>
                       {c.phone ? <span className="dim mono">{c.phone}</span> : null}
                     </div></td>
                     <td data-label="City" className="dim">{c.city || '-'}</td>
@@ -268,6 +287,7 @@ export async function Contributions({ status, q, page, receipt }: { status: stri
         </div>
       </footer>
     </Card>
+    </>
   );
 }
 

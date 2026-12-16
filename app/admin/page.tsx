@@ -13,7 +13,7 @@ type Search = Promise<{ view?: string; error?: string; saved?: string; clear?: s
 
 const TITLES: Record<View, [string, string]> = {
   overview: ['Overview', 'The campaign at a glance.'],
-  contributions: ['Contributions', 'Every payment, confirmed by Paystack.'],
+  contributions: ['Contributions', 'Online payments and verified direct transfers.'],
   monthly: ['Monthly donors', 'Manage donor access to their Paystack subscription controls.'],
   ledger: ['Transparency ledger', 'Verified allocations and spending, published in "Follow every naira".'],
   updates: ['Campaign updates', 'News for Builders, shown on the public page.'],

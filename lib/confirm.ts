@@ -18,9 +18,8 @@ export type Confirmed = {
   receiptMail?: 'sent' | 'quota' | 'error' | 'off';
 };
 
-// Records a successful Paystack transaction. Safe to call more than once for
-// the same reference (webhook + redirect): the database confirms it once and
-// the receipt is only emailed the first time.
+// Records a successful transaction. Safe to call more than once for the same
+// reference: the database confirms it once and the receipt is only emailed the first time.
 export async function confirmTransaction(tx: PaystackTransaction): Promise<Confirmed | null> {
   if (tx.status !== 'success') {
     if (['failed', 'abandoned', 'reversed'].includes(tx.status)) {
@@ -61,7 +60,14 @@ export async function confirmTransaction(tx: PaystackTransaction): Promise<Confi
     invalidateCampaign();
     invalidateBuilder(result.builderNumber);
     try {
-      result.receiptMail = await sendReceiptNow({
+      if (result.email.endsWith('@offline.invalid')) {
+        // Offline transfers may be recorded without contact details. Mark the
+        // receipt as handled so scheduled runs never try to email a placeholder.
+        const { error: receiptError } = await db().from('contributions')
+          .update({ receipt_sent_at: new Date().toISOString() }).eq('reference', tx.reference);
+        if (receiptError) throw new Error(receiptError.message);
+        result.receiptMail = 'off';
+      } else result.receiptMail = await sendReceiptNow({
         builderNumber: result.builderNumber,
         receiptNumber: result.receiptNumber,
         units: result.units,

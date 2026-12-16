@@ -11,6 +11,10 @@ import { runDaily } from '@/lib/automation';
 import { sendUnsentReceipts } from '@/lib/receipts';
 import { reconcilePending } from '@/lib/reconcile';
 import { emailSubscriptionManagementLink } from '@/lib/paystack';
+import { confirmTransaction } from '@/lib/confirm';
+import { CAMPAIGN } from '@/lib/env';
+import { receiptNo } from '@/lib/format';
+import { randomUUID } from 'node:crypto';
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const dateOrNull = (f: FormData, k: string) => str(f, k) || null;
@@ -78,6 +82,64 @@ export async function deleteLedger(_: FormState, form: FormData): Promise<FormSt
   await requireAdmin();
   const { error } = await db().from('ledger_entries').delete().eq('id', str(form, 'id'));
   return error ? failed(error) : saved('Entry deleted.');
+}
+
+/* ---------- verified bank transfers ---------- */
+export async function addBankTransfer(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const name = str(form, 'name');
+  const amount = parseNairaToKobo(form.get('amount'));
+  const bankRefRaw = str(form, 'bank_reference').toUpperCase();
+  const bankRef = bankRefRaw.replace(/[^A-Z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
+  const email = str(form, 'email').toLowerCase();
+  const city = str(form, 'city') || null;
+  const display = str(form, 'display');
+  const date = str(form, 'date');
+  if (!name) return reply(false, 'Enter the contributor’s name.');
+  if (!amount || amount < CAMPAIGN.unitPriceKobo || amount % CAMPAIGN.unitPriceKobo !== 0) {
+    return reply(false, `Enter an amount in whole bricks (₦${Math.round(CAMPAIGN.unitPriceKobo / 100)} per brick).`);
+  }
+  if (!bankRef) return reply(false, 'Enter the bank transfer reference.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(false, 'Enter a valid email address or leave it blank.');
+  if (!['name', 'anonymous'].includes(display)) return reply(false, 'Choose how the Builder should appear on the wall.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return reply(false, 'Enter the transfer date.');
+  const parsedDate = new Date(`${date}T12:00:00+01:00`);
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) return reply(false, 'Enter the transfer date.');
+
+  const reference = `MANUAL-${bankRef}`;
+  const receiptEmail = email || `manual-${randomUUID()}@offline.invalid`;
+  const paidAt = new Date(`${date}T12:00:00+01:00`).toISOString();
+  const { error: insertError } = await db().from('contributions').insert({
+    reference, units: amount / CAMPAIGN.unitPriceKobo, amount_kobo: amount, currency: 'NGN',
+    email: receiptEmail, name, city, display, status: 'pending', channel: 'bank_transfer_manual', paid_at: paidAt,
+  });
+
+  if (insertError) {
+    // If a previous attempt saved the pending row but failed during confirmation,
+    // let the same verified transfer finish without creating a second record.
+    const { data: existing } = await db().from('contributions').select('status, amount_kobo, name, channel').eq('reference', reference).maybeSingle();
+    if (existing?.status === 'success') return reply(false, 'That bank transfer is already recorded as a confirmed contribution.');
+    if (!existing || existing.status !== 'pending' || existing.channel !== 'bank_transfer_manual' || Number(existing.amount_kobo) !== amount || existing.name !== name) {
+      return failed(insertError);
+    }
+  }
+
+  try {
+    const confirmed = await confirmTransaction({
+      id: 0, status: 'success', reference, amount, requested_amount: amount, currency: 'NGN',
+      channel: 'bank_transfer_manual', paid_at: paidAt,
+    });
+    if (!confirmed) return reply(false, 'The transfer could not be confirmed. Check the record and try again.');
+    revalidatePath('/admin');
+    const emailNote = !email ? ' No email was provided, so no receipt email was sent.'
+      : confirmed.receiptMail === 'sent' ? ' Receipt email sent.'
+      : confirmed.receiptMail === 'quota' ? ' Receipt email is queued for the next daily run.'
+      : confirmed.receiptMail === 'error' ? ' Receipt email failed and is scheduled for retry.'
+      : ' Email is not configured; the receipt can be sent when email is available.';
+    return saved(`Transfer confirmed: Builder #${String(confirmed.builderNumber).padStart(6, '0')}, receipt ${receiptNo(confirmed.receiptNumber) || 'pending'}.${emailNote}`);
+  } catch (e) {
+    return reply(false, `The transfer details were saved but confirmation failed: ${e instanceof Error ? e.message : String(e)}. Submit the same bank reference again to retry.`);
+  }
 }
 
 /* ---------- updates ---------- */

@@ -110,6 +110,8 @@ Until a Paystack key is set, the site still runs, but the pay button shows "Onli
 
 The free plan sends **300 emails a day**. On busier days the extra receipts wait and are sent by the next morning's daily check (see [The daily check](#the-daily-check)). Without Brevo, payments still work; receipts simply aren't emailed, and the admin shows them as "Not sent".
 
+Direct transfers to the Smartan House account are recorded from **Admin → Contributions → Record a verified bank transfer**. First match the amount and date to the bank statement, then enter the bank reference, contributor details, and their Builder Wall display preference. The reference is saved as `MANUAL-<bank reference>` to prevent the same transfer being counted twice. Amounts must be whole bricks (₦10,000 each). The transfer is confirmed immediately, adds to campaign totals, and receives a Builder and receipt number. Email is optional; when provided, the receipt follows the usual email process.
+
 ### 4. Test a payment
 
 With a `sk_test_…` key, use Paystack's test card:
@@ -160,7 +162,7 @@ Go to **`/admin`** and sign in with `ADMIN_PASSWORD`. Changes appear on the publ
 | Section | What you can do |
 |---|---|
 | **Overview** | See the totals, the bricks-per-day chart, what needs attention (pending payments, failed payments, unsent receipts) and the latest Builders |
-| **Contributions** | Browse confirmed, pending and failed payments. Search by name, email, receipt number or Paystack reference, and export to CSV for reconciliation |
+| **Contributions** | Record verified direct bank transfers, browse confirmed/pending/failed payments, search by name, email, receipt number or reference, and export to CSV for reconciliation |
 | **Ledger** | Add or remove verified entries for "Follow every naira". The reference (`SIX-L-0001`, …) is filled in automatically, and you can attach the invoice or voucher number as the source document |
 | **Updates** | Publish news for Builders |
 | **Milestones** | Mark each build stage as upcoming, in progress or complete (verified) |
